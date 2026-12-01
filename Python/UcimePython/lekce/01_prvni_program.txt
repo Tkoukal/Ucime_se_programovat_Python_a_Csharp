@@ -1,0 +1,172 @@
+@nazev Visual Studio, první program a proměnné
+@popis Jak v VS funguje Python projekt, co je proměnná, jaké máme datové typy a jak číst vstup od uživatele.
+@uroven Základy
+
+=== TEORIE Co je program a jak Python běží ve Visual Studiu
+Program je seznam příkazů, které počítač provádí **shora dolů, jeden po druhém**. Python je **interpretovaný** jazyk: nepřekládá se předem do .exe, ale **interpret** (`python.exe`) čte tvůj kód a rovnou ho provádí.
+
+# Solution a projekt
+- **Solution (.sln)** = "krabice" na víc projektů.
+- **Python projekt (.pyproj)** = jeden program. Tahle aplikace je projekt `UcimePython`.
+- **Startup File** = soubor, který se spustí po F5. U nás `main.py` (v Solution Exploreru je tučně).
+- **Python Environments** (Ctrl+K, Ctrl+`) = který Python se používá a jaké má nainstalované balíčky.
+
+# Nejdůležitější klávesy
+- `F5` = spustit **s debuggerem** (zastaví se na breakpointech)
+- `Ctrl+F5` = spustit **bez debuggeru**
+- `F9` = breakpoint, `F10` = krok, `F11` = krok dovnitř funkce
+- `Ctrl+.` = rychlá oprava, `Ctrl+K, Ctrl+D` = zformátovat
+- **Interactive Window** (Alt+I) = Python "kalkulačka" – napiš příkaz a hned vidíš výsledek. Ideální na zkoušení!
+
+# Nejmenší program
+```
+print("Ahoj světe!")
+```
+Žádná třída, žádné `Main` – Python začne prvním řádkem souboru.
+
+! Python pozná bloky kódu podle **odsazení** (4 mezery), ne podle `{ }`. Špatné odsazení = chyba `IndentationError`.
+
+=== TEORIE Proměnné a datové typy
+**Proměnná** je jméno, které ukazuje na hodnotu v paměti. Typ se **nepíše** – Python ho pozná podle hodnoty:
+```
+vek = 25                # int – celé číslo (libovolně velké!)
+vyska = 1.82            # float – desetinné číslo (v kódu vždy TEČKA)
+je_student = True       # bool – True / False (velké písmeno!)
+jmeno = "Tomáš"         # str – text, uvozovky "..." nebo '...'
+nic = None              # None – "žádná hodnota"
+```
+# Typy přesto existují
+Python je **dynamicky** typovaný: proměnná může později ukazovat na jiný typ. Ale je **silně** typovaný: `"5" + 3` je chyba `TypeError`, Python text a číslo sám nesečte.
+
+Volitelně můžeš typ napsat jako **nápovědu** (type hint) – Visual Studio pak lépe napovídá a hlídá chyby:
+```
+vek: int = 25
+def pozdrav(jmeno: str) -> str: ...
+```
+
+# Pojmenování (PEP 8 – oficiální styl Pythonu)
+- proměnné a funkce: `snake_case` (`pocet_zaku`, `spocitej_prumer`)
+- třídy: `PascalCase` (`BankovniUcet`)
+- konstanty: `VELKA_PISMENA` (`MAX_POKUSU = 3`)
+- funkce `type(x)` ti řekne typ hodnoty
+
+=== UKAZKA Proměnné krok za krokem
+```
+a = 5                   #> Vznikne proměnná `a` a ukazuje na číslo 5.
+b = 3                   #> Vznikne `b` s hodnotou 3.
+soucet = a + b          #> Spočítá se `a + b` = 8. Výpočet proběhne **teď** – `soucet` si pamatuje 8, ne vzorec!
+a = 10                  #> `a` teď ukazuje na 10. **`soucet` se NEZMĚNÍ** – pořád je 8. Častá past začátečníků.
+print(f"a = {a}, součet = {soucet}")   #> `f"..."` je **f-string**: hodnoty ve `{}` se dosadí do textu.
+```
+
+=== TEORIE Vstup od uživatele a převody
+`input()` vrátí **vždycky text** (str). Když chceš číslo, musíš ho převést:
+```
+vstup = input("Kolik ti je let? ")
+vek = int(vstup)                 # "25" → 25
+print(f"Za 10 let ti bude {vek + 10}.")
+```
+! Když uživatel napíše "ahoj", `int("ahoj")` vyhodí výjimku `ValueError` a program spadne. Jak se bránit, se naučíš v lekci o výjimkách.
+
+# Převody typů
+- `int("42")` → 42, `float("3.5")` → 3.5, `str(42)` → "42", `bool(0)` → False
+- `int(3.9)` → 3 (useknutí, ne zaokrouhlení!), `round(3.9)` → 4
+
+# Aritmetika
+- `+ - * /` – pozor: `/` dává **vždy float**: `7 / 2` = 3.5, `6 / 2` = 3.0
+- `//` = celočíselné dělení: `7 // 2` = 3
+- `%` = zbytek po dělení: `17 % 5` = 2
+- `**` = mocnina: `2 ** 10` = 1024
+- `x += 5` přičte 5 (Python nemá `x++`!)
+- modul `math`: `math.sqrt(x)`, `math.pi`, `math.floor(x)`
+
+=== UKAZKA Vstup a převod na číslo
+```
+# vstup: 25
+text = input("Kolik ti je let? ")   #> `input` vrátí TEXT "25" – podívej se na uvozovky v okně proměnných.
+vek = int(text)                     #> `int(...)` udělá z textu číslo 25. Bez uvozovek.
+print(f"Za 10 let ti bude {vek + 10}.")   #> S číslem už jde počítat.
+print(text * 2)                     #> Pozor: text krát 2 = text zopakovaný dvakrát → "2525"!
+```
+
+=== UKAZKA Dělení v Pythonu
+```
+body = 7
+pocet = 2
+prumer = body / pocet       #> `/` je vždy normální dělení → 3.5 (float).
+cele = body // pocet        #> `//` je celočíselné dělení → 3.
+zbytek = body % pocet       #> `%` je zbytek po dělení → 1.
+print(prumer, cele, zbytek) #> `print` s více hodnotami je oddělí mezerou.
+print(0.1 + 0.2)            #> float má drobné nepřesnosti! Na peníze se hodí `decimal.Decimal`.
+```
+
+=== TIP Visual Studio: IntelliSense, chyby a Interactive Window
+- Když píšeš, VS nabízí doplnění (**IntelliSense**). `Tab` / `Enter` doplní, `Ctrl+Mezerník` vyvolá ručně.
+- Červená vlnovka = chyba (třeba syntaktická). Najeď myší, nebo otevři **Error List** (Ctrl+\, E).
+- **Interactive Window** (View → Other Windows → Python Interactive, nebo Alt+I): napiš `7 // 2` a Enter. Skvělé na rychlé zkoušení.
+- Označ v editoru kus kódu a `Ctrl+E, E` → pošle se do Interactive Window a provede.
+- Najeď myší na proměnnou → typ. `F12` = skok na definici.
+
+=== KVIZ Kvíz: proměnné a typy
+? Co vypíše `print(7 / 2)` v Pythonu?
++ 3.5
+- 3
+- 4
+- chybu
+! V Pythonu 3 je `/` vždy normální dělení. Celočíselné dělení je `//`.
+
+? Co vypíše tento kód?
+```
+a = 5
+b = a
+a = 8
+print(b)
+```
++ 5
+- 8
+- 13
+- chybu
+! `b = a` znamená "b ukazuje na stejné číslo 5". Když pak `a` přesměrujeme na 8, `b` pořád ukazuje na 5.
+
+? Co vrací `input()`?
+- int
+- číslo nebo text podle toho, co uživatel napíše
++ vždycky str (text)
+- None
+! Vždycky text. Číslo z něj uděláš převodem `int(...)` nebo `float(...)`.
+
+? Co udělá `"5" + 3`?
+- vrátí 8
+- vrátí "53"
++ vyhodí TypeError
+- vrátí "8"
+! Python je silně typovaný – text a číslo sám nesečte. Musíš rozhodnout: `int("5") + 3` nebo `"5" + str(3)`.
+
+? Jak se v Pythonu správně pojmenuje proměnná podle PEP 8?
+- PocetZaku
+- pocetZaku
++ pocet_zaku
+- POCET-ZAKU
+! Proměnné a funkce `snake_case`, třídy `PascalCase`, konstanty `VELKA_PISMENA`. Pomlčka v názvu být nesmí.
+
+? Která klávesa spustí program S debuggerem?
++ F5
+- Ctrl+F5
+- F9
+- F10
+! F5 = Start Debugging, Ctrl+F5 = bez debuggeru, F9 = breakpoint, F10 = krok.
+
+=== CVICENI Proměnné a výpočty
+@soubor cviceni/cv01.py
+@kontrola 1
+Otevři ve Visual Studiu soubor níže. Každá funkce obsahuje `raise NotImplementedError` – smaž ten řádek a napiš řešení podle popisu (docstringu) pod hlavičkou funkce.
+Pak v lekci zmáčkni **K** (nebo hlavní menu → 4 → 1). Aplikaci nemusíš restartovat – stačí soubor uložit.
+- Nevíš si rady? Vyzkoušej si kousky kódu v Interactive Window (Alt+I).
+- Vzorová řešení jsou ve složce `reseni` – ale nejdřív to zkus sám!
+
+=== CVICENI Mini-projekt: Kalkulačka
+Napiš si vlastní **kalkulačku** jako nový soubor: v Solution Exploreru pravým na projekt → Add → New Item → **Empty Python File** (např. `moje_kalkulacka.py`). Pravým na něj → **Set as Startup File** a F5.
+- zeptej se na dvě čísla a operaci (+, -, *, /)
+- vypiš výsledek
+- bonus: hlídej dělení nulou
+Nezapomeň pak vrátit Startup File na `main.py`. Vzor najdeš v hlavním menu → 6) Projekty → 1.

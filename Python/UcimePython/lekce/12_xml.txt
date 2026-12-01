@@ -1,0 +1,128 @@
+@nazev XML
+@popis Struktura XML, čtení a hledání pomocí xml.etree.ElementTree, atributy, vytváření a úprava dokumentu.
+@uroven Praxe
+
+=== TEORIE Co je XML
+XML je textový formát pro **stromová** data. Používají ho konfigurace (i soubory Visual Studia `.csproj`, `.pyproj`!), výměna dat mezi firmami, Office dokumenty uvnitř.
+```
+<?xml version="1.0" encoding="utf-8"?>
+<knihovna>
+  <kniha id="1" rok="1920">
+    <nazev>R.U.R.</nazev>
+    <autor>Karel Čapek</autor>
+  </kniha>
+</knihovna>
+```
+- **element** = `<kniha>…</kniha>`; prázdný se může zapsat `<kniha/>`
+- **atribut** = `rok="1920"` – hodnota je vždy text v uvozovkách
+- **kořen** (root) = právě jeden element obalující vše
+- Velikost písmen se rozlišuje, každý otevřený element musí být zavřený.
+
+=== TEORIE ElementTree – čtení
+Standardní knihovna má modul `xml.etree.ElementTree` (zkráceně ET):
+```
+import xml.etree.ElementTree as ET
+strom = ET.parse("knihovna.xml")        # ze souboru (ET.fromstring(text) z textu)
+koren = strom.getroot()
+
+for kniha in koren.iter("kniha"):       # všechny <kniha> kdekoli ve stromu
+    nazev = kniha.findtext("nazev")     # text podřízeného elementu
+    rok = int(kniha.get("rok"))         # atribut – vždy TEXT, převeď!
+    print(nazev, rok)
+```
+# Hledání
+- `el.find("nazev")` – první podřízený element (nebo `None`)
+- `el.findall("kniha")` – všechny **přímé** potomky daného jména
+- `el.iter("kniha")` – všechny v celém podstromu
+- `el.findtext("nazev", default="?")` – rovnou text
+- `el.text`, `el.tag`, `el.attrib` (slovník atributů), `el.get("rok")`
+- Jednoduchý XPath: `koren.findall(".//kniha[@rok='1920']")`
+
+! `find` vrací `None`, když element neexistuje. `kniha.find("isbn").text` pak spadne na `AttributeError: 'NoneType' object has no attribute 'text'`. Používej `findtext` s `default`.
+
+=== UKAZKA Čtení XML z textu
+```
+import xml.etree.ElementTree as ET
+xml = """<kontakty>
+  <kontakt vip="ano"><jmeno>Jana</jmeno><mesto>Brno</mesto></kontakt>
+  <kontakt><jmeno>Petr</jmeno></kontakt>
+</kontakty>"""
+koren = ET.fromstring(xml)                          #> Z textu vznikne strom; dostaneme kořen <kontakty>.
+for k in koren.iter("kontakt"):                     #> Projdeme všechny elementy <kontakt>.
+    jmeno = k.findtext("jmeno")                     #> Text elementu <jmeno>.
+    mesto = k.findtext("mesto", default="neuvedeno")   #> Petr nemá <mesto> → použije se default, nic nespadne.
+    vip = k.get("vip") == "ano"                     #> Atribut, který chybí, vrátí None.
+    print(jmeno, mesto, vip)
+```
+
+=== TEORIE Vytváření a úprava XML
+```
+kniha = ET.SubElement(koren, "kniha", rok="1924")   # nový element rovnou připojený
+ET.SubElement(kniha, "nazev").text = "Krakatit"
+kniha.set("id", "6")                                # nastavení atributu
+koren.remove(nejaka_kniha)                          # odebrání
+
+ET.indent(strom)                                    # hezké odsazení (Python 3.9+)
+strom.write("knihovna.xml", encoding="utf-8", xml_declaration=True)
+```
+# Kdy XML a kdy JSON?
+- **JSON** – webová API, jednoduché ukládání dat, konfigurace moderních aplikací
+- **XML** – starší/firemní systémy, dokumenty se smíšeným obsahem, když je potřeba schéma (XSD) a namespaces
+- Pro složitější XML (namespaces, validace, XSLT) existuje balíček **lxml**.
+
+! Nikdy nenačítej XML z **nedůvěryhodného** zdroje (internet, upload od uživatele) přes standardní ET – je zranitelný vůči speciálně upraveným souborům. Použij balíček **defusedxml**.
+
+=== UKAZKA Vytvoření XML
+```
+import xml.etree.ElementTree as ET
+koren = ET.Element("nakup")                         #> Kořenový element.
+for nazev, pocet in [("mléko", 2), ("chléb", 1)]:
+    p = ET.SubElement(koren, "polozka", ks=str(pocet))   #> Atribut musí být TEXT – proto str(pocet).
+    p.text = nazev                                  #> Text uvnitř elementu.
+text = ET.tostring(koren, encoding="unicode")       #> Převedení stromu na text.
+print(text)
+```
+
+=== TIP Visual Studio: XML editor
+- Otevři `data/knihovna.xml` – VS XML barevně zvýrazní a hlídá, že je **dobře formované** (chybějící `</kniha>` podtrhne).
+- `Ctrl+K, Ctrl+D` XML zformátuje.
+- Mínusy vlevo sbalí elementy – u velkých souborů se hodí.
+- Zkus otevřít i `UcimePython.pyproj` (pravým na projekt → Edit Project File, nebo Unload Project) – je to taky XML.
+
+=== KVIZ Kvíz: XML
+? Jaký typ má hodnota `kniha.get("rok")`?
+- int
++ str
+- datetime
+- Element
+! Atributy XML jsou vždy text. Na číslo musíš převést sám: int(kniha.get("rok")).
+
+? Co vrátí `kniha.find("isbn")`, když kniha element isbn nemá?
+- prázdný text
++ None
+- vyhodí KeyError
+- prázdný Element
+! A pak `.text` na None spadne. Bezpečněji: findtext("isbn", default="").
+
+? Jaký je rozdíl mezi `findall("kniha")` a `iter("kniha")`?
++ findall hledá jen přímé potomky, iter celý podstrom
+- žádný
+- iter hledá jen přímé potomky
+- findall vrací jen první výsledek
+! Pro hledání v hloubce použij iter nebo findall(".//kniha").
+
+? Kolik kořenových elementů může mít XML dokument?
++ právě jeden
+- libovolně
+- nejvýš dva
+- žádný, kořen je volitelný
+! Všechno musí být zabalené v jednom kořeni.
+
+=== CVICENI XML
+@soubor cviceni/cv12.py
+@kontrola 12
+Doplň funkce pro práci s `data/knihovna.xml`. Test `pridej_knihu` pracuje s kopií souboru, originál se nezmění.
+
+=== CVICENI Mini-projekt: Knihovna v XML
+Konzolový program nad `knihovna.xml`: vypsat knihy, hledat podle autora, přidat knihu, smazat knihu podle id, uložit.
+Vzor: menu → 6) Projekty → 7.

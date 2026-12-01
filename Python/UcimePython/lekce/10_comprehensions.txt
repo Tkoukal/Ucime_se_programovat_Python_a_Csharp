@@ -1,0 +1,139 @@
+@nazev Comprehensions, lambda a práce s daty
+@popis Pythonovský způsob, jak filtrovat, přepočítávat, řadit a seskupovat data – obdoba LINQ v C#. sorted s key, any/all, Counter, defaultdict, itertools.
+@uroven Pokročilé základy
+
+=== TEORIE List comprehension
+Velmi častý vzor: "vezmi seznam, něco vyfiltruj a něco s každým prvkem udělej". Cyklem:
+```
+druhe_mocniny = []
+for x in cisla:
+    if x % 2 == 0:
+        druhe_mocniny.append(x * x)
+```
+**List comprehension** to samé na jeden řádek:
+```
+druhe_mocniny = [x * x for x in cisla if x % 2 == 0]
+#               co dát   odkud        jen když
+```
+# Další druhy
+- slovník: `{p.nazev: p.cena for p in produkty}`
+- množina: `{slovo.lower() for slovo in slova}`
+- **generátor**: `sum(x * x for x in cisla)` – bez hranatých závorek; nevytváří celý seznam v paměti, prvky počítá postupně
+
+! Comprehension je na **jednoduché** transformace. Když potřebuješ víc podmínek a vnořování, napiš normální cyklus – čitelnost je důležitější než jeden řádek.
+
+=== UKAZKA Comprehension krok za krokem
+```
+ceny = [120, 45, 300, 80]
+levne = [c for c in ceny if c < 100]            #> Projde všechny ceny a nechá jen ty pod 100.
+s_dph = [round(c * 1.21) for c in levne]        #> Každou cenu přepočítá – vznikne nový seznam.
+celkem = sum(c for c in s_dph)                  #> Generátorový výraz rovnou v `sum()`.
+print(levne, s_dph, celkem)
+```
+
+=== TEORIE lambda, sorted a key
+`lambda` je malá **nepojmenovaná funkce** na jeden výraz: `lambda p: p.cena` = "dostaneš p, vrať p.cena".
+Nejčastěji se předává jako `key` – říká, **podle čeho** řadit/hledat:
+```
+sorted(produkty, key=lambda p: p.cena)                 # od nejlevnějšího
+sorted(produkty, key=lambda p: p.cena, reverse=True)   # od nejdražšího
+sorted(lidi, key=lambda c: (c.prijmeni, c.jmeno))      # podle více věcí (tuple)
+max(produkty, key=lambda p: p.cena)                    # nejdražší PRODUKT (ne cena)
+min(slova, key=len)                                    # nejkratší slovo
+```
+- `sorted(x)` vrátí **nový** seřazený seznam, `x.sort()` řadí **na místě** a vrací `None`
+- `max(..., default=None)` – nespadne na prázdném vstupu
+
+# any, all, filter, map
+- `any(p.skladem == 0 for p in produkty)` – je **aspoň jeden** vyprodaný?
+- `all(z.isdigit() for z in text)` – jsou to **všechno** číslice?
+- `map` a `filter` existují také, ale comprehension je v Pythonu čitelnější.
+
+=== TEORIE Modul collections
+- **Counter** – počítání výskytů: `Counter("abrakadabra").most_common(2)` → `[('a', 5), ('b', 2)]`
+- **defaultdict** – slovník s výchozí hodnotou pro chybějící klíč; ideální na **seskupování**:
+```
+from collections import defaultdict
+podle_kategorie = defaultdict(list)
+for p in produkty:
+    podle_kategorie[p.kategorie].append(p)     # žádné "if klíč not in…"
+```
+- **deque** – fronta, rychlé přidávání/odebírání na obou koncích
+- **namedtuple** – tuple s pojmenovanými položkami (starší bratr dataclass)
+
+# itertools – stavebnice pro cykly
+- `itertools.groupby(data, key=…)` – seskupí **po sobě jdoucí** stejné prvky (data nejdřív seřaď podle stejného klíče!)
+- `itertools.chain(a, b)` – projde několik kolekcí za sebou
+- `itertools.islice(gen, 10)` – prvních 10 prvků z generátoru
+
+=== UKAZKA Seskupení a statistiky
+```
+from collections import Counter, defaultdict
+vydaje = [("jídlo", 250), ("doprava", 40), ("jídlo", 120), ("zábava", 300), ("doprava", 40)]
+pocet = Counter(kat for kat, _ in vydaje)          #> Counter spočítá, kolikrát se která kategorie objevila.
+soucty = defaultdict(int)                          #> defaultdict(int): chybějící klíč má automaticky hodnotu 0.
+for kat, castka in vydaje:
+    soucty[kat] += castka                          #> Žádné "if kat not in soucty" není potřeba.
+nejvic = max(soucty.items(), key=lambda kv: kv[1]) #> `key` říká, podle čeho porovnávat: podle částky (druhý prvek dvojice).
+print(pocet.most_common(1), dict(soucty), nejvic)
+```
+
+=== TEORIE Python vs. LINQ (pro srovnání s C#)
+| C# LINQ                 | Python
+| Where(p => …)           | [p for p in … if …]
+| Select(p => p.Nazev)    | [p.nazev for p in …]
+| OrderBy(p => p.Cena)    | sorted(…, key=lambda p: p.cena)
+| First / FirstOrDefault  | next(iter, None)
+| Any / All               | any(…) / all(…)
+| Sum / Count / Max       | sum(…) / len(…) / max(…, key=…)
+| GroupBy                 | defaultdict(list) nebo itertools.groupby
+| Skip(n).Take(m)         | seznam[n:n+m]
+| Distinct                | set(…) nebo dict.fromkeys(…)
+
+=== TIP Visual Studio: zkoušení výrazů za běhu
+Zastav se breakpointem na místě, kde máš data, a v okně **Immediate** (Debug → Windows → Immediate) zkoušej výrazy: `[p.nazev for p in produkty if p.cena < 10]`. Okamžitě vidíš výsledek a hotový výraz pak zkopíruješ do kódu.
+
+=== KVIZ Kvíz: práce s daty
+? Co vrátí `[x * 2 for x in range(4) if x != 2]`?
+- [0, 2, 4, 6]
++ [0, 2, 6]
+- [2, 6]
+- [0, 1, 3]
+! range(4) = 0, 1, 2, 3; vynecháme 2; zbytek vynásobíme dvěma → 0, 2, 6.
+
+? Jaký je rozdíl mezi `sorted(s)` a `s.sort()`?
++ sorted vrací nový seznam, sort řadí na místě a vrací None
+- žádný
+- sort vrací nový seznam
+- sorted funguje jen na čísla
+! Častá chyba: `s = s.sort()` → v s je pak None.
+
+? Jak najdeš NEJDRAŽŠÍ produkt (celý objekt)?
+- max(p.cena for p in produkty)
++ max(produkty, key=lambda p: p.cena)
+- sorted(produkty)[0]
+- produkty.max()
+! První varianta vrátí jen číslo – nejvyšší cenu, ne produkt.
+
+? Co je `defaultdict(list)`?
+- seznam slovníků
++ slovník, kde chybějící klíč automaticky dostane prázdný seznam
+- seřazený slovník
+- slovník, který nejde měnit
+! Ideální na seskupování: `skupiny[klic].append(x)` bez kontroly, jestli klíč existuje.
+
+? Co vrátí `any([])` (prázdný seznam)?
+- True
++ False
+- None
+- chybu
+! "Je tam aspoň jeden pravdivý prvek?" – v prázdném seznamu ne. (Naopak `all([])` je True.)
+
+=== CVICENI Práce s daty
+@soubor cviceni/cv10.py
+@kontrola 10
+Doplň funkce – ideálně každou jedním výrazem. Produkt je dataclass `Produkt(nazev, kategorie, cena, skladem)` ze souboru `spolecne.py`.
+- `nejdrazsi_v` pro neexistující kategorii nesmí spadnout – `max(..., default=None)`.
+
+=== CVICENI Mini-projekt: Statistiky výdajů
+Do své evidence výdajů (z lekce 9) přidej: 3 největší výdaje, součet podle kategorií seřazený sestupně, průměrný výdaj v každém měsíci. Všechno přes comprehension, `sorted` a `defaultdict`.

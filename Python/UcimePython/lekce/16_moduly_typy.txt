@@ -1,0 +1,150 @@
+@nazev Moduly, balíčky, venv a typy
+@popis Jak rozdělit větší program do souborů, import, balíčky, venv a pip, type hints, Protocol a generika. Kód, který se dá udržovat.
+@uroven Směr medior
+
+=== TEORIE Moduly a import
+Každý `.py` soubor je **modul**. Složka s `__init__.py` je **balíček** (package).
+```
+projekt/
+  main.py
+  ucetnictvi/
+    __init__.py
+    model.py        # class Transakce, class Ucet
+    uloziste.py     # nacti(), uloz()
+```
+```
+# main.py
+from ucetnictvi.model import Transakce
+from ucetnictvi import uloziste
+import ucetnictvi.uloziste as ul
+```
+- uvnitř balíčku: relativní import `from .model import Transakce`
+- `import *` nepoužívej – nevíš, co se kde vzalo
+- Při importu se kód modulu **provede** (jednou). Proto spouštěcí kód obal do `if __name__ == "__main__":`.
+
+# Kde Python hledá moduly
+Ve složce spouštěného skriptu, ve standardní knihovně a v nainstalovaných balíčcích (`site-packages`). Celý seznam: `sys.path`.
+
+=== TEORIE pip, venv a requirements.txt
+- **pip** instaluje balíčky z PyPI (pypi.org): `pip install requests`
+- **virtuální prostředí (venv)** = vlastní izolovaná sada balíčků pro každý projekt. Jeden projekt může mít `pandas 1.5`, druhý `pandas 2.2`, a nehádají se.
+```
+python -m venv .venv                 # vytvoří prostředí ve složce .venv
+.venv\Scripts\activate               # aktivace (Windows)
+pip install requests pytest
+pip freeze > requirements.txt        # zapíše přesné verze
+pip install -r requirements.txt      # kolega si nainstaluje totéž
+```
+- `.venv` **nedávej do Gitu** – dává se jen `requirements.txt` (nebo `pyproject.toml`).
+- Moderní alternativy: **uv** (velmi rychlé), **poetry**.
+
+=== TIP Visual Studio: Python Environments
+- Solution Explorer → pravým na **Python Environments** → **Add Environment…** → Virtual environment. VS vytvoří `.venv` a přepne na něj projekt.
+- Pravým na prostředí → **Manage Python Packages** (nebo okno Python Environments → Packages) → napiš název balíčku → Install.
+- Pravým na prostředí → **Generate requirements.txt** / **Install from requirements.txt**.
+- Tučně zobrazené prostředí je to, které se použije pro F5.
+
+=== TEORIE Type hints – typy jako nápověda
+Python typy nevynucuje, ale **nápovědy typů** výrazně zlepší IntelliSense a odhalí chyby dřív, než program spustíš:
+```
+def prumer(cisla: list[float]) -> float: ...
+def najdi(jmeno: str) -> Kontakt | None: ...        # může vrátit None
+ceny: dict[str, float] = {}
+def zpracuj(polozky: Iterable[str]) -> None: ...    # from collections.abc import Iterable
+```
+Nástroje **mypy** nebo **pyright** (ten používá i VS / VS Code) pak typy kontrolují jako kompilátor C#: "funkce může vrátit None a ty voláš `.jmeno`".
+
+=== TEORIE Rozhraní: ABC a Protocol
+V C# píšeš `interface`. V Pythonu jsou dvě cesty:
+# Abstraktní třída (ABC) – explicitní dědění
+```
+from abc import ABC, abstractmethod
+class Uloziste(ABC):
+    @abstractmethod
+    def uloz(self, data: list) -> None: ...
+
+class CsvUloziste(Uloziste):
+    def uloz(self, data): ...
+```
+# Protocol – "duck typing" s kontrolou
+"Když to kváká jako kachna, je to kachna." Třída nemusí nic dědit – stačí, že má správné metody:
+```
+from typing import Protocol
+class Ulozitelne(Protocol):
+    def uloz(self, data: list) -> None: ...
+
+def zalohuj(cil: Ulozitelne, data: list) -> None:
+    cil.uloz(data)          # projde cokoli, co má metodu uloz
+```
+# Generika
+```
+from typing import TypeVar, Generic
+T = TypeVar("T")
+def prvni(seznam: list[T]) -> T | None:
+    return seznam[0] if seznam else None
+
+class Zasobnik(Generic[T]):          # od Pythonu 3.12 i: class Zasobnik[T]:
+    def __init__(self): self._data: list[T] = []
+    def vloz(self, x: T) -> None: self._data.append(x)
+    def vyjmi(self) -> T: return self._data.pop()
+```
+
+=== UKAZKA Duck typing v praxi
+```
+class DoSouboru:
+    def __init__(self):
+        self.radky = []
+    def zapis(self, text):
+        self.radky.append(text)
+
+class NaObrazovku:
+    def zapis(self, text):
+        print(">>", text)
+
+def zaloguj(cil, zprava):           #> Funkce nezajímá TYP objektu – jen to, že má metodu `zapis`.
+    cil.zapis(zprava.upper())
+
+soubor = DoSouboru()
+for cil in [soubor, NaObrazovku()]:  #> Dva různé typy, žádný společný předek – a funguje to.
+    zaloguj(cil, "start")
+print(soubor.radky)
+```
+
+=== KVIZ Kvíz: moduly a typy
+? K čemu slouží virtuální prostředí (venv)?
+- zrychluje Python
++ každý projekt má vlastní, izolované verze balíčků
+- umožňuje spustit Python bez instalace
+- šifruje kód
+! Bez venv se projekty perou o verze balíčků v jednom globálním Pythonu.
+
+? Co se dává do Gitu?
+- složka .venv
++ requirements.txt (nebo pyproject.toml)
+- složka __pycache__
+- nic z toho
+! .venv i __pycache__ se generují – patří do .gitignore.
+
+? Co udělá Python s type hinty za běhu?
++ nic, nevynucuje je; kontrolují je nástroje jako mypy/pyright a editor
+- vyhodí TypeError při špatném typu
+- automaticky převede hodnotu na správný typ
+- zpomalí program
+! Type hints jsou dokumentace + podklad pro statickou kontrolu.
+
+? Proč obalit spouštěcí kód do `if __name__ == "__main__":`?
+- jinak se nespustí
++ aby se neprovedl při importu modulu z jiného souboru
+- kvůli rychlosti
+- vyžaduje to Visual Studio
+! Při přímém spuštění je __name__ "__main__", při importu je to jméno modulu.
+
+? Co je Protocol?
+- základní třída, ze které je nutné dědit
++ popis metod, které objekt musí mít, bez nutnosti dědit
+- typ pro síťovou komunikaci
+- dekorátor pro rychlejší funkce
+! Statická obdoba duck typingu – blíží se rozhraní z C#.
+
+=== CVICENI Mini-projekt: Rozdělení do balíčku
+Vezmi svou evidenci výdajů a rozděl ji do balíčku `vydaje/` se soubory `model.py` (dataclass + logika), `uloziste.py` (CSV/JSON, společný Protocol `Uloziste`) a `konzole.py` (menu). Doplň type hints všude. Vytvoř si pro projekt **venv** ve VS a `requirements.txt`.

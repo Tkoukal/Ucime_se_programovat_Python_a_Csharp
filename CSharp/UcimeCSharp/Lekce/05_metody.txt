@@ -1,0 +1,143 @@
+@nazev Metody – rozděl a panuj
+@popis Jak rozdělit program na malé kousky: parametry, návratové hodnoty, out, ref, výchozí hodnoty, přetížení, rekurze a zásobník volání.
+@uroven Základy
+
+=== TEORIE Proč metody
+Metoda = pojmenovaný kus kódu, který můžeš volat opakovaně. Dobré metody:
+- dělají **jednu věc** a jmenují se podle ní (`SpocitejDph`, `NactiSoubor`)
+- jsou **krátké** (ideálně se vejdou na obrazovku)
+- dají se **otestovat** samostatně
+
+```
+//  přístup  static  návratový_typ  Název(parametry)
+    public   static  double         Prumer(int a, int b)
+    {
+        return (a + b) / 2.0;
+    }
+
+double p = Prumer(3, 4);   // volání: 3 a 4 jsou ARGUMENTY
+```
+- `void` = metoda nic nevrací (jen něco udělá, třeba vypíše).
+- `return` ukončí metodu a vrátí hodnotu.
+- Krátká metoda jde zapsat šipkou: `static int Dvojnasobek(int x) => x * 2;`
+
+# Hodnoty se předávají KOPIÍ
+Když metoda změní parametr typu `int`, volající to nepozná. Chceš-li měnit proměnnou volajícího, použij `ref`. Když metoda potřebuje vrátit víc hodnot, použij `out` nebo n-tici (tuple).
+```
+static bool ZkusVydelit(int a, int b, out int vysledek) { ... }
+if (ZkusVydelit(10, 2, out int v)) Console.WriteLine(v);
+
+static (int Min, int Max) MinMax(int[] p) { ... return (min, max); }
+var (mn, mx) = MinMax(pole);
+```
+
+# Výchozí hodnoty a pojmenované argumenty
+```
+static string Pozdrav(string jmeno, string pozdrav = "Ahoj") => $"{pozdrav}, {jmeno}!";
+Pozdrav("Eva");                         // Ahoj, Eva!
+Pozdrav("Eva", pozdrav: "Nazdar");      // pojmenovaný argument
+```
+
+# Přetížení (overloading)
+Víc metod se stejným jménem, ale jinými parametry: `Obsah(double r)` a `Obsah(double a, double b)`. Kompilátor vybere podle argumentů. Proto má `Console.WriteLine` desítky verzí.
+
+=== UKAZKA Volání metody a zásobník (Call Stack)
+```
+static int Dvakrat(int x)
+{
+    int vysledek = x * 2;
+    return vysledek;
+}
+static void Main()
+{
+    int a = 5;
+    int b = Dvakrat(a);
+    Console.WriteLine(b);
+}
+```
+> 8 | a=5 | | Program začíná v `Main`. Proměnná `a` = 5.
+> 9 | a=5 | | Voláme `Dvakrat(a)`. Hodnota 5 se **zkopíruje** do parametru `x`. Main teď čeká.
+> 1 | x=5 | | Jsme v metodě `Dvakrat`. V okně **Call Stack** bys viděl: Dvakrat ← Main. Proměnné z Main tu nejsou vidět – každá metoda má vlastní.
+> 3 | x=5; vysledek=10 | | Spočítáme 5 * 2.
+> 4 | x=5; vysledek=10 | | `return` vrátí 10 a metoda skončí. Její proměnné zaniknou.
+> 9 | a=5; b=10 | | Zpět v Main – vrácená hodnota 10 se uloží do `b`.
+> 10 | a=5; b=10 | 10 | Vypíšeme 10.
+
+=== UKAZKA Rekurze: metoda volá sama sebe
+```
+static int Faktorial(int n)
+{
+    if (n <= 1) return 1;
+    return n * Faktorial(n - 1);
+}
+Console.WriteLine(Faktorial(3));
+```
+> 6 | | | Voláme Faktorial(3).
+> 3 | n=3 | | n = 3, není ≤ 1.
+> 4 | n=3 | | Potřebujeme `3 * Faktorial(2)` → zavoláme metodu znovu. Tahle instance **čeká**.
+> 3 | n=2 (čeká: n=3) | | Nová instance s n = 2. Call Stack: Faktorial(2) ← Faktorial(3) ← Main.
+> 4 | n=2 (čeká: n=3) | | Potřebujeme `2 * Faktorial(1)`.
+> 3 | n=1 (čeká: n=2, n=3) | | n = 1 → **ukončovací podmínka**! Vrátí 1. Bez ní by rekurze nikdy neskončila → `StackOverflowException`.
+> 4 | n=2 → vrací 2*1=2 | | Faktorial(2) dostane 1 a vrátí 2 * 1 = 2.
+> 4 | n=3 → vrací 3*2=6 | | Faktorial(3) dostane 2 a vrátí 3 * 2 = 6.
+> 6 | | 6 | Vypíše 6.
+
+=== TIP Visual Studio: navigace a refaktoring metod
+- **F11** (Step Into) vstoupí do volané metody, **F10** (Step Over) ji provede celou najednou, **Shift+F11** (Step Out) dokončí aktuální metodu a vrátí se.
+- Okno **Call Stack** (Ctrl+Alt+C) ukazuje, kdo koho volal. Dvojklik na řádek = skok do volající metody i s jejími proměnnými.
+- Označ kus kódu → **Ctrl+R, Ctrl+M** = Extract Method. VS z něj udělá novou metodu a sám doplní parametry.
+- **Ctrl+R, Ctrl+R** = přejmenovat metodu/proměnnou všude najednou.
+- **Shift+F12** = najdi všechna použití (Find All References).
+- Napiš `///` nad metodu → vznikne dokumentační komentář, který pak ukazuje IntelliSense.
+
+=== KVIZ Kvíz: metody
+? Co vrací metoda s návratovým typem `void`?
+- 0
+- null
++ nic
+- true
+! `void` = metoda nevrací žádnou hodnotu. `return;` ji jen předčasně ukončí.
+
+? Co vypíše kód?
+```
+static void Zvys(int x) { x = x + 1; }
+int a = 5;
+Zvys(a);
+Console.WriteLine(a);
+```
++ 5
+- 6
+- chyba kompilace
+- 0
+! Parametr je KOPIE hodnoty. Aby metoda změnila `a`, musel by parametr být `ref int x` a volání `Zvys(ref a)`.
+
+? K čemu je klíčové slovo `out`?
+- označí parametr jako nepovinný
++ metoda přes něj vrací další hodnotu (musí ho nastavit)
+- vypíše parametr na výstup
+- ukončí metodu
+! Typický příklad: `int.TryParse(text, out int cislo)` vrací bool a číslo přes out.
+
+? Co chybí v rekurzivní metodě, která spadne na StackOverflowException?
+- return typ
++ ukončovací podmínka
+- parametr
+- try/catch
+! Rekurze musí mít případ, kdy už se znovu nevolá.
+
+? Jaká klávesa v debuggeru VSTOUPÍ do volané metody?
+- F10
++ F11
+- F5
+- Shift+F11
+! F11 = Step Into. F10 = Step Over (metodu provede bez vstupu). Shift+F11 = Step Out.
+
+=== CVICENI Metody
+@soubor Cviceni/Cv05_Metody.cs
+@kontrola 5
+Mocnina cyklem, bezpečné dělení přes `out`, prohození přes `ref`, Fibonacci rekurzí, výchozí parametry, n-tice a přetížení.
+Tip: u `Fibonacci` si zkus breakpoint a sleduj okno Call Stack, jak roste a zmenšuje se.
+
+=== CVICENI Mini-projekt: Převodník jednotek
+Menu s převody (km↔míle, °C↔°F, kg↔libry). **Každý převod = vlastní metoda.** Udělej si i metodu `NactiCislo(string vyzva)`, která se ptá tak dlouho, dokud uživatel nezadá číslo.
+Vzor: menu → 6) Projekty → 3.

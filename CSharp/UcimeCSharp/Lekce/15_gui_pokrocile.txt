@@ -1,0 +1,143 @@
+@nazev GUI 2: pokročilé WinForms
+@popis DataGridView a datové vazby, TreeView, async/await v GUI, validace, dialogy, Timer a oddělení logiky od formuláře.
+@uroven Praxe
+
+=== TEORIE Data v tabulce: DataGridView + BindingSource
+Nejpohodlnější je **datová vazba (data binding)**: tabulka si zobrazí data sama.
+```
+public record Produkt(string Nazev, string Kategorie, decimal Cena);
+
+var seznam = NactiProdukty();
+var binding = new BindingSource { DataSource = seznam };
+dgvProdukty.DataSource = binding;          // sloupce se vytvoří podle vlastností
+```
+- `List<T>` se zobrazí, ale **nepozná změny** (přidání). Na to je `BindingList<T>` – tabulka se překreslí sama.
+- `DataTable` (System.Data) umí navíc **řazení** kliknutím na sloupec a **filtr**: `binding.Filter = "Cena > 100 AND Kategorie = 'Ovoce'"`.
+- Vybraný řádek: `binding.Current` nebo `dgv.CurrentRow?.DataBoundItem as Produkt`.
+- Vzhled: `AutoSizeColumnsMode = Fill`, `SelectionMode = FullRowSelect`, `ReadOnly`, `AlternatingRowsDefaultCellStyle`, `Columns["Cena"].DefaultCellStyle.Format = "N2"`.
+- Událost `DataError` – zachytí chybné hodnoty zadané uživatelem (jinak vyskočí ošklivý dialog).
+
+# Vazba jednoduchých prvků
+```
+txtNazev.DataBindings.Add("Text", binding, "Nazev");
+// při změně výběru v tabulce se TextBox automaticky přepne na aktuální produkt
+```
+
+=== TEORIE async/await – okno nesmí zamrznout
+UI vlákno kreslí okno a obsluhuje události. Když ho zaměstnáš dlouhou prací (čtení velkého souboru, web, databáze), okno přestane reagovat.
+```
+private async void btnNacist_Click(object sender, EventArgs e)
+{
+    btnNacist.Enabled = false;
+    progress.Style = ProgressBarStyle.Marquee;
+    try
+    {
+        // await = "počkej, ale mezitím pusť UI vlákno dělat jiné věci"
+        var data = await Task.Run(() => NactiVelkySoubor(cesta));   // CPU práce na jiném vlákně
+        string html = await httpClient.GetStringAsync(url);          // I/O – žádné vlákno se neblokuje
+        dgvData.DataSource = data;                                   // po await jsme zpět v UI vlákně
+    }
+    catch (IOException ex)
+    {
+        MessageBox.Show(ex.Message);
+    }
+    finally
+    {
+        btnNacist.Enabled = true;
+        progress.Style = ProgressBarStyle.Blocks;
+    }
+}
+```
+! `async void` používej **jen** u obsluh událostí. Ostatní asynchronní metody vrací `Task` / `Task<T>`.
+! Z jiného vlákna se **nesmí** sahat na ovládací prvky (InvalidOperationException: Cross-thread operation). Po `await` jsi zpět na UI vlákně automaticky; jinak `Invoke(...)`.
+- Průběh: `IProgress<int>` + `Progress<int>` (callback běží v UI vlákně).
+- Zrušení: `CancellationTokenSource` a tlačítko Storno.
+
+=== TEORIE Validace, dialogy, Timer a struktura kódu
+# Validace vstupu
+- Bráníš chybám už výběrem komponenty: NumericUpDown místo TextBoxu na čísla, DateTimePicker na datum, ComboBox s `DropDownList`.
+- **ErrorProvider**: `errorProvider.SetError(txtEmail, "Neplatný e-mail")` – červený vykřičník s bublinou.
+- Událost `Validating` + `e.Cancel = true` nepustí uživatele z políčka.
+
+# Standardní dialogy
+`OpenFileDialog`, `SaveFileDialog`, `FolderBrowserDialog`, `ColorDialog`, `FontDialog`, `PrintDialog`. Vlastnosti `Filter = "CSV|*.csv|Vše|*.*"`, `InitialDirectory`, výsledek `ShowDialog() == DialogResult.OK`.
+
+# Timer
+`System.Windows.Forms.Timer` – `Interval` v ms, událost `Tick` běží v UI vlákně. Hodiny, automatické ukládání, animace.
+
+# Oddělení logiky od formuláře
+! Nejčastější chyba začátečníků: celý program v `Form1.cs`. Výpočty, načítání souborů a pravidla patří do **samostatných tříd** (např. `ProduktyRepository`, `KalkulackaDph`). Formulář jen zobrazuje a předává akce dál. Výhody: logiku jde otestovat unit testy (lekce 18) a použít i v jiném GUI (WPF, web).
+
+=== UKAZKA Co dělá await v obsluze události
+```
+private async void btnNacist_Click(object sender, EventArgs e)
+{
+    lblStav.Text = "Načítám…";
+    var data = await Task.Run(() => NactiCsv(cesta));
+    dgvData.DataSource = data;
+    lblStav.Text = $"Načteno {data.Rows.Count} řádků";
+}
+```
+> 3 | | | Klik → metoda běží na **UI vlákně**. Nastavíme text popisku.
+> 4 | | | `Task.Run` spustí `NactiCsv` na **jiném vlákně** z thread poolu. `await` metodu v tuhle chvíli **opustí** a vrátí řízení smyčce zpráv. Okno se překreslí a dál reaguje (jde s ním hýbat, klikat).
+> 4 | data=(počítá se…) | | Zatímco se soubor načítá, UI vlákno vyřizuje jiné události. Uživatel by mohl kliknout znovu – proto se tlačítko obvykle zakáže!
+> 5 | data=DataTable (5000 řádků) | | Načítání skončilo. Metoda **pokračuje za await** – a to zase na UI vlákně, takže smíme nastavit DataSource.
+> 6 | data=DataTable (5000 řádků) | | Hotovo, uživatel vidí výsledek a okno ani na chvíli nezamrzlo.
+
+=== TIP Visual Studio: ladění GUI a vláken
+- Okno **Threads** (Debug → Windows → Threads) – uvidíš Main Thread a pracovní vlákna.
+- **Parallel Stacks** – grafický přehled, co které vlákno dělá; u async kódu přepni na Tasks.
+- Breakpoint v obsluze `Paint` nebo `MouseMove` je otrava – použij **tracepoint** (Action místo zastavení).
+- **Live Visual Tree** u WinForms nefunguje (je pro WPF/MAUI) – na WinForms použij Document Outline.
+- Pozor na výjimky v `async void`: ve WinForms skončí v `Application.ThreadException` (viz Program.cs v GUI projektu).
+
+=== KVIZ Kvíz: pokročilé WinForms
+? Která kolekce se v DataGridView sama překreslí, když do ní přidáš prvek?
+- List<T>
++ BindingList<T>
+- pole T[]
+- Dictionary<K,V>
+! BindingList vyvolává události o změnách, List ne.
+
+? Co znamená chyba "Cross-thread operation not valid"?
++ sahal jsi na ovládací prvek z jiného než UI vlákna
+- máš dva formuláře naráz
+- chybí await
+- překročil jsi počet vláken
+! Ovládací prvky smí měnit jen vlákno, které je vytvořilo. Pomůže await (návrat na UI vlákno) nebo Invoke.
+
+? Kdy je v pořádku `async void`?
+- vždycky
+- nikdy
++ u obsluhy události (např. Click)
+- u konstruktoru
+! Jinde vracej Task – jinak nejde výjimku zachytit ani na dokončení počkat.
+
+? Jak filtruješ řádky DataTable zobrazené přes BindingSource?
+- dgv.Filter = …
++ binding.Filter = "Cena > 100"
+- table.Where(…)
+- dgv.Rows.Remove(…)
+! BindingSource.Filter používá syntaxi podobnou SQL WHERE.
+
+? Kam patří výpočet DPH a načítání souborů?
+- do obsluhy Click
+- do Designer.cs
++ do samostatné třídy, kterou formulář používá
+- do Program.cs
+! Oddělená logika jde testovat a znovu použít.
+
+=== CVICENI GUI projekty 5–7 (pokročilé)
+Projdi si v aplikaci UcimeCSharp.Gui:
+- ★★★ **Galerie komponent** – vyzkoušej si každou komponentu a měň vlastnosti v PropertyGridu. Až budeš příště řešit "čím to udělat", podívej se sem.
+- ★★★★ **Správce úkolů** – CheckedListBox, JSON v AppData, ErrorProvider, Load/FormClosing.
+- ★★★★★ **Prohlížeč CSV a XML** – TreeView s líným načítáním, DataGridView + BindingSource + DataTable, filtr, async/await, drag & drop, export.
+
+=== CVICENI Velký GUI projekt: Adresář kontaktů
+Postav sám aplikaci **Adresář kontaktů**:
+- DataGridView se seznamem kontaktů (jméno, telefon, e-mail, skupina), `BindingList<Kontakt>`
+- formulář pro přidání/úpravu jako **druhé okno** (ShowDialog, data předáš konstruktorem, výsledek přes DialogResult)
+- validace (ErrorProvider), hledání (filtr), řazení
+- ukládání do XML nebo JSON, import z `Data/kontakty.xml`
+- logiku (načítání/ukládání) dej do samostatné třídy `KontaktyRepository`
+Inspirace: Prohlížeč CSV a XML a Správce úkolů.

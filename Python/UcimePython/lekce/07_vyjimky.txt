@@ -1,0 +1,162 @@
+@nazev Výjimky a obrana proti chybám
+@popis Jak číst traceback, try / except / else / finally, raise, vlastní výjimky a jak psát program, který nespadne na špatném vstupu.
+@uroven Základy
+
+=== TEORIE Co je výjimka
+**Výjimka** (exception) je signál "něco se pokazilo a já nevím, co s tím". Když ji nikdo nezachytí, program **spadne** a vypíše **traceback**:
+```
+Traceback (most recent call last):
+  File "C:\projekty\kalkulacka.py", line 3, in <module>
+    vek = int(vstup)
+          ^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'ahoj'
+```
+# Jak číst traceback
+- Čti ho **odspodu**: poslední řádek = **typ** výjimky a **zpráva**.
+- Nad ním je **místo**, kde chyba vznikla: soubor, číslo řádku, funkce, a kód toho řádku.
+- Ještě výš jsou funkce, které ji volaly (jako Call Stack).
+
+# Nejčastější výjimky
+- `ValueError` – špatná hodnota (`int("abc")`)
+- `TypeError` – špatný typ (`"5" + 3`)
+- `ZeroDivisionError` – dělení nulou
+- `IndexError` – index mimo seznam; `KeyError` – klíč není ve slovníku
+- `AttributeError` – objekt nemá takovou metodu/atribut (často `None.neco`)
+- `FileNotFoundError` – soubor neexistuje
+- `NameError` – překlep ve jméně proměnné
+
+=== TEORIE try / except
+```
+try:
+    vek = int(input("Věk: "))
+except ValueError:
+    print("To není číslo!")
+    vek = 0
+```
+- Kód v `try` se zkusí. Když vznikne výjimka **uvedeného typu**, skočí se do `except`.
+- Víc typů: `except (ValueError, TypeError):`
+- Objekt výjimky: `except ValueError as ex: print(ex)`
+- `else:` – provede se, když **žádná** výjimka nevznikla
+- `finally:` – provede se **vždycky** (i po chybě, i po `return`) – úklid, zavření souboru
+
+! Nikdy nepiš holé `except:` ani `except Exception: pass`. Spolkneš tím **všechny** chyby, i ty, o kterých bys měl vědět, a pak hodiny hledáš, proč program "nic nedělá".
+
+# Zásada
+Chytej jen výjimky, se kterými **umíš něco rozumného udělat**. Ostatní nech probublat – je lepší, když program spadne s jasnou chybou, než když tiše dělá nesmysly.
+
+=== UKAZKA Bezpečný převod na číslo
+```
+vstupy = ["12", "abc", "7"]
+soucet = 0
+for text in vstupy:
+    try:
+        cislo = int(text)              #> Tady může vzniknout ValueError.
+    except ValueError as ex:           #> Zachytíme jen ValueError – jiné chyby by prošly dál.
+        print(f"Přeskakuji '{text}': {ex}")
+    else:
+        soucet += cislo                #> `else` se provede jen tehdy, když chyba NEVZNIKLA.
+print(soucet)                          #> 12 + 7 = 19, "abc" jsme přeskočili a program nespadl.
+```
+
+=== UKAZKA finally se provede vždycky
+```
+def vydel(a, b):
+    try:
+        return a / b                    #> Zkusíme dělit.
+    except ZeroDivisionError:
+        print("Dělení nulou!")
+        return None
+    finally:
+        print("hotovo")                 #> `finally` proběhne vždy – i po `return`!
+
+print(vydel(10, 4))
+print(vydel(1, 0))
+```
+
+=== TEORIE Vyhazování výjimek: raise
+Když tvoje funkce dostane nesmyslná data, **vyhoď výjimku** – nevracej tiše nějaké "-1":
+```
+def nastav_vek(vek):
+    if not 0 <= vek <= 150:
+        raise ValueError(f"Věk musí být 0–150, ne {vek}.")
+    ...
+```
+# Vlastní výjimka
+```
+class NedostatekPenezError(Exception):
+    """Na účtu není dost peněz."""
+
+raise NedostatekPenezError("Chybí 200 Kč.")
+```
+Vlastní výjimky se hodí, když volající má na konkrétní problém reagovat jinak než na ostatní.
+
+# Výjimka uvnitř výjimky
+`raise NovaChyba("…") from ex` – zabalí původní chybu, ale traceback ukáže obě. Tak se nic neztratí.
+
+=== TEORIE Raději se zeptat, nebo zkusit? (LBYL vs. EAFP)
+- **LBYL** (Look Before You Leap): `if klic in slovnik: x = slovnik[klic]`
+- **EAFP** (Easier to Ask Forgiveness than Permission): `try: x = slovnik[klic] except KeyError: …`
+V Pythonu je běžnější **EAFP** – hlavně u souborů (mezi kontrolou "existuje?" a otevřením ho může někdo smazat). U jednoduchých věcí jako `.get()` ale klidně používej tu čitelnější variantu.
+
+=== TIP Visual Studio: Exception Settings
+- Když výjimka vznikne při ladění (F5), VS se **zastaví přímo na řádku** a ukáže typ a zprávu. Okno Locals ukazuje hodnoty v tu chvíli – ideální chvíle na pátrání.
+- **Debug → Windows → Exception Settings** (Ctrl+Alt+E) → Python Exceptions: zaškrtni typ (třeba `ValueError`) a VS se zastaví, i když je výjimka zachycená v `try`. Pomůže najít "spolknuté" chyby.
+- V tracebacku v okně Output klikni na řádek se souborem → skočíš přímo do kódu.
+
+=== KVIZ Kvíz: výjimky
+? Kde v tracebacku najdeš typ chyby?
+- na prvním řádku
++ na posledním řádku
+- uprostřed
+- traceback typ neobsahuje
+! Traceback se čte odspodu: poslední řádek = typ a zpráva, nad ním místo vzniku.
+
+? Kdy se provede větev `finally`?
+- jen když nastala chyba
+- jen když chyba nenastala
++ vždycky
+- jen po return
+! Proto se do finally dává úklid: zavření souboru, uvolnění zámku, zápis do logu.
+
+? Co je špatně na tomto kódu?
+```
+try:
+    zpracuj_objednavku()
+except:
+    pass
+```
+- chybí finally
+- pass nejde použít
++ spolkne úplně všechny chyby a nikdo se o nich nedozví
+- nic
+! Holé except zachytí i překlepy a chyby v logice. Chytej konkrétní typy a vždycky s nimi něco udělej.
+
+? Jaká výjimka vznikne při `int("12a")`?
++ ValueError
+- TypeError
+- SyntaxError
+- KeyError
+! Typ (str) je v pořádku, jen hodnota nejde převést → ValueError.
+
+? Co udělá `raise ValueError("Špatný věk")`?
+- vypíše text a pokračuje
++ vyhodí výjimku, kterou může zachytit volající
+- ukončí Python úplně
+- vrátí False
+! raise přeruší funkci a výjimka letí nahoru, dokud ji někdo nezachytí (nebo program nespadne).
+
+? Kdy se provede větev `else` u try?
+- vždycky
+- když nastala výjimka
++ když v try žádná výjimka nenastala
+- nikdy, else jde jen k if
+! try / except / else / finally – else = "všechno proběhlo bez chyby".
+
+=== CVICENI Výjimky
+@soubor cviceni/cv07.py
+@kontrola 7
+Doplň funkce. Testy kontrolují i to, že chytáš **jen to, co máš** – např. `nacti_prvni_radek` nesmí spolknout jinou chybu než `FileNotFoundError`.
+- V `zkus_spustit` použij `try / except / finally`.
+
+=== CVICENI Mini-projekt: Neprůstřelná kalkulačka
+Vylepši svou kalkulačku z 1. lekce tak, aby **nikdy nespadla**: nečíselný vstup, dělení nulou, neznámá operace. Na chybu ať se slušně zeptá znovu. Zkus ji rozbít – a oprav, co najdeš.

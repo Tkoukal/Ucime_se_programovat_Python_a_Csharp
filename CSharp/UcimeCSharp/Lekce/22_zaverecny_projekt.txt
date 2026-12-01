@@ -1,0 +1,106 @@
+@nazev Závěrečný projekt a cesta dál
+@popis Velký projekt, ve kterém spojíš všechno, co umíš – a co se učit dál na cestě k mediorovi.
+@uroven Směr medior
+
+=== TEORIE Co umí junior a co medior
+Tohle je orientační, každá firma to vidí trochu jinak.
+# Junior (máš po lekcích 1–15)
+- napíše funkční program podle zadání, zná syntaxi a základní knihovny
+- umí debugovat a číst chybové hlášky
+- potřebuje vedení u návrhu a větších rozhodnutí
+
+# Začínající medior (cíl lekcí 16–22)
+- **samostatně** dodá funkci od zadání po nasazení
+- píše **testovatelný** kód, testy a rozumí, proč to dělá
+- zná **async**, práci s **databází**, **API**, **Git** workflow, **DI**
+- dokáže kód **refaktorovat** a udělat smysluplné code review
+- odhadne pracnost a upozorní na rizika
+- umí si **sám najít řešení** (dokumentace, zdrojáky, debugger) – a ví, kdy se zeptat
+
+=== TEORIE Závěrečný projekt: "Domácí účetnictví"
+Aplikace na správu osobních financí. Rozsah zvol podle sebe – ale dotáhni ho **do konce** (to je nejtěžší a nejcennější).
+# Povinné
+- **Data:** SQLite + EF Core: účty, kategorie, transakce, rozpočty (vazby 1:N)
+- **Import:** CSV výpis z banky (různé formáty – oddělovač, kódování, datum) s validací a hlášením chybných řádků
+- **Export:** přehled do CSV a XML, měsíční report do JSON
+- **GUI:** WinForms – hlavní okno s DataGridView transakcí, filtry (datum od–do, kategorie, text), formulář pro přidání/úpravu jako dialog, grafy pomocí Chart (NuGet `System.Windows.Forms.DataVisualization` nebo ScottPlot)
+- **Architektura:** vrstvy UI → služby → repository; DI kontejner; žádná logika ve formulářích
+- **Async:** načítání a import bez zamrzání okna, s průběhem a možností zrušení
+- **Kurzy měn:** stažení z ČNB přes HttpClient, cache, offline režim
+- **Testy:** aspoň 30 unit testů (import, výpočty rozpočtů, převody měn)
+- **Kvalita:** logování (Serilog), appsettings.json, ošetřené chyby, žádné varování při buildu
+- **Git:** historie v malých commitech, README, GitHub Actions s testy, publikovaný .exe
+
+# Bonusy
+- automatická kategorizace podle pravidel (text "ALBERT" → Jídlo)
+- upozornění na překročení rozpočtu (NotifyIcon v oznamovací oblasti)
+- Minimal API, které data zpřístupní pro mobil/web
+- přepis UI do WPF nebo Avalonia (díky vrstvám se mění jen UI!)
+
+=== TEORIE Jak na velký projekt
+- **Rozděl ho** na malé úkoly (třeba GitHub Issues / Projects) a dělej je jeden po druhém.
+- **Nejdřív nejjednodušší verze, která funguje** (načti CSV → zobraz v tabulce), pak přidávej.
+- Každý den commit. Každou funkci ve větvi.
+- Když se zasekneš na > 30 minut: debugger → dokumentace → minimální příklad v novém projektu → teprve pak zeptat se (Stack Overflow, AI, kolega) – a vždycky pochop odpověď.
+- Na konci si sepiš, co bys příště udělal jinak. To je skutečné učení.
+
+=== TEORIE Kam dál
+- **Web:** ASP.NET Core (MVC, Razor Pages, Blazor), REST API, autentizace (JWT, Identity), Docker, Azure.
+- **Desktop:** WPF + MVVM (CommunityToolkit.Mvvm), WinUI 3, Avalonia (i Linux/Mac), .NET MAUI (i mobil).
+- **Hlubší C#:** `Span<T>`, výkon a paměť (GC, profiler), `IAsyncEnumerable`, source generátory, reflexe.
+- **Databáze:** pokročilé SQL (indexy, transakce, execution plan), SQL Server, PostgreSQL.
+- **Architektura:** Clean Architecture, DDD, CQRS, mikroslužby (až když to dává smysl).
+- **Další jazyky:** v této sadě je Python se stejnou osnovou – porovnej si, jak se stejné věci dělají jinde. Programátor, který zná dva jazyky, lépe rozumí oběma.
+- **Knihy:** Clean Code (R. C. Martin), The Pragmatic Programmer, C# in Depth (J. Skeet).
+- **Dokumentace:** learn.microsoft.com/dotnet – včetně bezplatných kurzů a certifikací.
+
+=== KVIZ Závěrečné opakování napříč kurzem
+? Uživatel zadá do políčka "abc" a program spadne na FormatException. Nejlepší oprava?
+- obalit celý program do try/catch
++ použít TryParse a ukázat uživateli hlášku
+- odebrat políčko
+- použít Convert.ToInt32
+! Očekávanou chybu vstupu ošetři bez výjimky a dej uživateli zpětnou vazbu.
+
+? Okno zamrzne při stahování dat. Co uděláš?
+- Application.DoEvents() v cyklu
++ async/await s asynchronním API (GetStringAsync) nebo Task.Run
+- Thread.Sleep
+- zvětším okno
+! Dlouhé operace nesmí blokovat UI vlákno.
+
+? Chceš otestovat třídu, která ukládá do databáze. Jak ji připravíš?
++ databázi schováš za rozhraní repository a v testu podstrčíš falešnou implementaci
+- testy píšeš jen ručně klikáním
+- databázi v testech smažeš
+- třídu nejde testovat
+! Dependency Inversion = testovatelnost.
+
+? Ve sdíleném kódu vidíš `"SELECT * FROM Uzivatele WHERE Jmeno = '" + jmeno + "'"`. Co napíšeš do code review?
+- nic, funguje to
++ SQL injection – použít parametrizovaný dotaz
+- chybí středník
+- SELECT * je zakázaný
+! Bezpečnost je vždy priorita číslo jedna.
+
+? Kterou kolekci použiješ na rychlé hledání zákazníka podle e-mailu?
+- List<Zakaznik>
++ Dictionary<string, Zakaznik>
+- Zakaznik[]
+- Queue<Zakaznik>
+! Hledání podle klíče je ve slovníku okamžité.
+
+? Program se chová divně jen u jednoho záznamu z 10 000. Nejrychlejší cesta k chybě?
+- vypsat všech 10 000 záznamů
++ podmíněný breakpoint na Id toho záznamu
+- přepsat celou metodu
+- restartovat počítač
+! Conditional breakpoint tě dovede přímo k problému.
+
+=== CVICENI Závěrečný projekt
+Postav **Domácí účetnictví** podle zadání v teorii této lekce. Počítej s tím, že to zabere týdny – a to je v pořádku.
+Až budeš hotový:
+- projdi si znovu kvízy přes **Opakování** v hlavním menu, dokud všechny otázky nebudou v krabičce 4–5
+- dej projekt na GitHub jako portfolio
+- vyzkoušej si stejný projekt (nebo jeho část) v **Pythonu** – sada `UcimePython` má stejnou osnovu
+Hodně štěstí – jsi programátor. 🚀

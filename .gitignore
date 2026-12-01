@@ -1,0 +1,12 @@
+# Visual Studio
+.vs/
+*.user
+bin/
+obj/
+TestResults/
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/

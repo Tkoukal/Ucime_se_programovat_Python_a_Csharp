@@ -1,0 +1,153 @@
+@nazev Asynchronní programování a web (HttpClient, REST API)
+@popis async/await do hloubky, Task.WhenAll, zrušení operace, HttpClient, volání REST API s JSON a základy ASP.NET Core Minimal API.
+@uroven Směr medior
+
+=== TEORIE Proč async
+Většina času programu se čeká: na disk, síť, databázi. **Synchronní** kód při čekání blokuje vlákno. **Asynchronní** kód vlákno uvolní a pokračuje, až data dorazí.
+- v GUI: okno nezamrzne
+- na serveru: stejný počet vláken obslouží mnohem víc požadavků
+```
+public async Task<string> StahniAsync(string url)
+{
+    using var http = new HttpClient();
+    string html = await http.GetStringAsync(url);    // vlákno se tu uvolní
+    return html.Length + " znaků";
+}
+```
+# Pravidla
+- Asynchronní metoda vrací `Task` (nic) nebo `Task<T>` (hodnotu); jméno končí na `Async`.
+- "Async all the way" – kdo volá async metodu, má ji `await`ovat a být sám async.
+- ! Nikdy `.Result` ani `.Wait()` v GUI nebo ASP.NET – riziko **deadlocku**.
+- `Task.Run` je na **CPU** práci (výpočty). Na I/O (soubor, síť) použij přímo async API (`ReadAllTextAsync`, `GetAsync`).
+- V Main: `static async Task Main()` funguje.
+
+# Víc věcí naráz
+```
+var ukoly = urls.Select(u => http.GetStringAsync(u));
+string[] stranky = await Task.WhenAll(ukoly);      // stahuje paralelně, čeká na všechny
+Task<string> prvni = await Task.WhenAny(ukoly);    // první dokončená
+```
+# Zrušení a timeout
+```
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+try
+{
+    var data = await http.GetStringAsync(url, cts.Token);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("Trvalo to moc dlouho.");
+}
+```
+Token předávej do všech async metod, které ho berou (`CancellationToken ct = default`).
+
+=== TEORIE HttpClient a REST API
+**REST API** = webová služba, se kterou komunikuješ přes HTTP a obvykle JSON:
+| metoda | význam | příklad
+| GET    | čti    | GET /api/produkty/5
+| POST   | vytvoř | POST /api/produkty + JSON v těle
+| PUT    | nahraď | PUT /api/produkty/5
+| DELETE | smaž   | DELETE /api/produkty/5
+Stavové kódy: **200** OK, **201** Created, **204** No Content, **400** špatný požadavek, **401** nepřihlášen, **403** zakázáno, **404** nenalezeno, **500** chyba serveru.
+```
+using System.Net.Http.Json;
+
+public record Pocasi(double Temperature, double Windspeed);
+public record Odpoved(Pocasi Current_weather);
+
+// HttpClient vytvoř JEDNOU a používej opakovaně (ne v každém volání using!)
+private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+var url = "https://api.open-meteo.com/v1/forecast?latitude=50.08&longitude=14.42&current_weather=true";
+var odpoved = await Http.GetFromJsonAsync<Odpoved>(url);
+Console.WriteLine($"V Praze je {odpoved?.Current_weather.Temperature} °C");
+
+// POST s JSON
+var res = await Http.PostAsJsonAsync("https://example.com/api/produkty", new { Nazev = "Káva", Cena = 129 });
+res.EnsureSuccessStatusCode();        // vyhodí HttpRequestException při 4xx/5xx
+```
+! `new HttpClient()` v každém volání vyčerpá síťové sockety. Použij jednu statickou instanci nebo `IHttpClientFactory` (v ASP.NET Core).
+
+=== TEORIE Vlastní API: ASP.NET Core Minimal API
+Nový projekt: **ASP.NET Core Empty** (nebo Web API). Celý server:
+```
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+var ukoly = new List<Ukol> { new(1, "Naučit se C#", false) };
+
+app.MapGet("/ukoly", () => ukoly);
+app.MapGet("/ukoly/{id}", (int id) =>
+    ukoly.FirstOrDefault(u => u.Id == id) is Ukol u ? Results.Ok(u) : Results.NotFound());
+app.MapPost("/ukoly", (Ukol u) => { ukoly.Add(u); return Results.Created($"/ukoly/{u.Id}", u); });
+
+app.Run();
+record Ukol(int Id, string Text, bool Hotovo);
+```
+F5 → otevře se prohlížeč. Ve VS máš soubor **.http** – v něm píšeš požadavky a odesíláš je kliknutím na "Send request". Swagger (`builder.Services.AddSwaggerGen()`) vygeneruje webovou dokumentaci API.
+
+=== UKAZKA Paralelní stažení – WhenAll
+```
+var sw = Stopwatch.StartNew();
+Task<string> a = Http.GetStringAsync(url1);
+Task<string> b = Http.GetStringAsync(url2);
+string[] vysledky = await Task.WhenAll(a, b);
+Console.WriteLine($"{sw.ElapsedMilliseconds} ms");
+```
+> 1 | sw=0 ms | | Spustíme stopky.
+> 2 | a=Task (běží) | | Požadavek 1 se **odešle** a metoda hned vrátí Task – nečekáme na odpověď!
+> 3 | a=Task (běží); b=Task (běží) | | Požadavek 2 se odešle taky. Teď **oba běží zároveň**.
+> 4 | a=hotovo (300 ms); b=hotovo (500 ms) | | `await Task.WhenAll` počká na oba. Celkem to trvá zhruba jako ten **pomalejší** (500 ms), ne součet (800 ms).
+> 5 | vysledky=[html1, html2] | 512 ms | Kdybychom psali `await` hned za každý GetStringAsync, stahovalo by se postupně a trvalo by to 800 ms.
+
+=== TIP Visual Studio: web a async
+- Soubor **.http** (Add → New Item → HTTP File) – testování API přímo z VS, bez Postmana.
+- **Parallel Stacks** v režimu Tasks – co který Task dělá a na co čeká.
+- Okno **Tasks** (Debug → Windows → Tasks) – seznam běžících a čekajících Tasků.
+- Při ladění webu: **Network** záložka v prohlížeči (F12) ukáže požadavky a odpovědi.
+- Edit → **Paste Special → Paste JSON As Classes** – z ukázkové odpovědi API rovnou vytvoříš recordy/třídy.
+
+=== KVIZ Kvíz: async a web
+? Co vrací asynchronní metoda, která vrací číslo?
+- int
++ Task<int>
+- async int
+- void
+! Volající pak napíše int x = await MetodaAsync();
+
+? Proč nepoužívat `.Result` v obsluze tlačítka?
+- je pomalejší
++ může způsobit deadlock a zablokuje UI vlákno
+- nefunguje s HttpClientem
+- vrací vždy null
+! .Result blokuje vlákno, které by zároveň mělo dokončit Task → vzájemné čekání.
+
+? Jak stáhneš 10 stránek najednou a počkáš na všechny?
+- 10× await za sebou
++ Task.WhenAll
+- Thread.Sleep
+- Parallel.ForEach s .Result
+! WhenAll spustí vše najednou a čeká na dokončení všech.
+
+? Server vrátil stavový kód 404. Co to znamená?
+- chyba serveru
+- úspěch
++ požadovaný zdroj nebyl nalezen
+- nejsi přihlášen
+! 4xx = chyba klienta (požadavku), 5xx = chyba serveru.
+
+? Jak správně pracovat s HttpClientem v konzolové aplikaci?
+- v každé metodě using var http = new HttpClient()
++ jedna sdílená (statická) instance
+- vytvořit nový pro každý byte
+- HttpClient se nepoužívá
+! Opakované vytváření vyčerpá sockety. Jedna instance je thread-safe.
+
+=== CVICENI Projekt: Počasí a kurzy z internetu
+Konzolová aplikace, která:
+- stáhne aktuální počasí pro zadané město z veřejného API (open-meteo.com – bez registrace) a vypíše ho
+- stáhne kurzy měn z ČNB (textový soubor denni_kurz.txt na webu ČNB – formát podobný CSV s oddělovačem `|`) a umí převádět CZK ↔ EUR/USD
+- obě stahování spustí **paralelně** (Task.WhenAll) a změří čas
+- timeout 5 s přes CancellationTokenSource, ošetření `HttpRequestException` (vypni Wi-Fi a vyzkoušej!)
+- výsledky uloží do JSON cache; když není internet, použije poslední uložená data
+Bonus: Minimal API, které tvoje kurzy vrací na `/kurzy/{mena}`, a soubor .http na jeho otestování.

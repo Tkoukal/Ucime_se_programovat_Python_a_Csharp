@@ -1,0 +1,151 @@
+@nazev Unit testy s pytestem
+@popis Proč testovat, pytest, assert, fixtures, parametrize, testování výjimek, mockování a Test Explorer ve Visual Studiu.
+@uroven Směr medior
+
+=== TEORIE Proč automatické testy
+Kontroly cvičení, které celou dobu používáš, **jsou** testy. Ve firmách je to standard:
+- odhalí chybu hned, ne až u zákazníka
+- dovolí **bez strachu upravovat** kód (refaktoring) – testy ohlídají, že se nic nerozbilo
+- jsou živou dokumentací: "takhle se funkce má chovat"
+- server je spouští při každém pushnutí do Gitu (CI)
+
+**Unit test** testuje malý kousek (funkci, třídu) izolovaně. **Integrační test** zkouší spolupráci více částí (s databází, souborem).
+
+=== TEORIE pytest – základy
+`pip install pytest`. Testy jsou obyčejné funkce, jejichž jméno začíná `test_`, v souborech `test_*.py`:
+```
+# kalkulacka.py
+def vydel(a, b):
+    if b == 0:
+        raise ZeroDivisionError("Nulou nelze dělit.")
+    return a / b
+
+# test_kalkulacka.py
+import pytest
+from kalkulacka import vydel
+
+def test_vydel_cela_cisla():
+    assert vydel(10, 4) == 2.5
+
+def test_vydel_nulou_vyhodi_vyjimku():
+    with pytest.raises(ZeroDivisionError):
+        vydel(1, 0)
+
+def test_desetinna_cisla():
+    assert vydel(1, 3) == pytest.approx(0.3333, rel=1e-3)   # float porovnávej přibližně
+```
+Spuštění: `pytest` (najde testy sám), `pytest -v` (podrobně), `pytest -k vydel` (jen některé), `pytest -x` (stop po první chybě).
+Když `assert` neplatí, pytest ukáže **obě hodnoty** a kde se liší.
+
+# Struktura testu: Arrange – Act – Assert
+- **Arrange** – připrav data
+- **Act** – zavolej testovanou věc (jednu!)
+- **Assert** – ověř výsledek
+Jméno testu ať říká, **co** se testuje a **co se čeká**: `test_vyber_vice_nez_zustatek_vyhodi_chybu`.
+
+=== TEORIE Parametrize a fixtures
+# Více případů jedním testem
+```
+@pytest.mark.parametrize("rok, ocekavano", [
+    (2024, True), (1900, False), (2000, True), (2023, False),
+])
+def test_prestupny(rok, ocekavano):
+    assert je_prestupny(rok) == ocekavano
+```
+# Fixture – sdílená příprava
+```
+@pytest.fixture
+def ucet():
+    u = Ucet("Jan")
+    u.vloz(100)
+    return u                       # každý test dostane NOVÝ účet
+
+def test_vyber(ucet):              # pytest fixture předá podle jména parametru
+    ucet.vyber(30)
+    assert ucet.zustatek == 70
+```
+Vestavěné fixtures: `tmp_path` (dočasná složka – ideální na testy se soubory), `capsys` (zachycení výstupu `print`), `monkeypatch` (dočasná změna proměnných prostředí, funkcí).
+
+=== TEORIE Co testovat a mockování
+# Co testovat
+- běžný případ (happy path)
+- **hranice**: 0, 1, prázdný seznam, maximum, přesně na hranici podmínky
+- chybné vstupy: None, záporné číslo, text místo čísla → správná výjimka
+# Mock – náhrada závislosti
+Testy mají být **rychlé a spolehlivé** – nesmí záviset na internetu, aktuálním čase ani na náhodě. Závislost nahradíš falešnou:
+```
+from unittest.mock import patch
+
+def test_pocasi_bez_internetu():
+    with patch("pocasi.requests.get") as falesny_get:
+        falesny_get.return_value.json.return_value = {"current_weather": {"temperature": 21.5}}
+        assert aktualni_teplota() == 21.5
+```
+Lepší ještě je navrhnout kód tak, aby se závislost dala **předat parametrem** (dependency injection, lekce 20) – pak mock skoro nepotřebuješ.
+
+=== UKAZKA Jak pracuje assert
+```
+def sleva(cena, procent):
+    return round(cena * (1 - procent / 100), 2)
+
+def test_sleva():
+    assert sleva(200, 10) == 180          #> assert ověří podmínku. Když platí, nic se nestane.
+    assert sleva(99.9, 0) == 99.9
+    assert sleva(50, 100) == 0            #> Hraniční případ: 100% sleva.
+
+def test_sleva_spatne():
+    assert sleva(100, 15) == 80           #> 85 != 80 → AssertionError. pytest by ukázal obě hodnoty.
+
+for test in [test_sleva, test_sleva_spatne]:   #> Takhle zjednodušeně testy spouští pytest.
+    try:
+        test()
+        print("✔", test.__name__)
+    except AssertionError:
+        print("✘", test.__name__)
+```
+
+=== TIP Visual Studio: Test Explorer
+- Pravým na projekt → Properties → **Test** → Test Framework: **pytest**, složka s testy (např. `.`). VS testy najde samo.
+- **Test → Test Explorer** (Ctrl+E, T): seznam testů, zelená/červená, **Run All** (Ctrl+R, A).
+- Pravým na test → **Debug** – spustí test s debuggerem a zastaví se na tvých breakpointech. Nejrychlejší cesta k chybě!
+- Zelené/červené ikonky jsou vidět i přímo v kódu u testovaných funkcí.
+
+=== KVIZ Kvíz: testy
+? Jak v pytestu ověříš, že funkce vyhodí ValueError?
+- assert f() == ValueError
++ with pytest.raises(ValueError): f()
+- try: f() except: pass
+- assert raises(f)
+! pytest.raises ověří, že výjimka daného typu opravdu nastala.
+
+? Proč floaty porovnávat přes pytest.approx?
++ kvůli zaokrouhlovacím chybám (0.1 + 0.2 != 0.3)
+- floaty nejde porovnávat
+- je to rychlejší
+- assert neumí float
+! approx toleruje drobné rozdíly.
+
+? Co je fixture?
+- test, který vždy projde
++ připravená data/objekt, který pytest předá testu podle jména parametru
+- chyba v testu
+- nástroj na měření rychlosti
+! Fixture odstraní opakovanou přípravu v každém testu.
+
+? Test volá skutečné API na internetu. Co je za problém?
+- nic
++ test je pomalý a padá, když nejde internet nebo se změní data
+- pytest internet neumí
+- testy musí být v jiném souboru
+! Závislost nahraď mockem nebo předávanou falešnou implementací.
+
+? Které případy patří mezi důležité testy?
+- jen ten nejběžnější
++ běžný případ, hraniční hodnoty a chybné vstupy
+- jen chybné vstupy
+- jen to, co už jednou spadlo
+! Chyby se schovávají hlavně na hranicích.
+
+=== CVICENI Mini-projekt: Napiš testy
+Vytvoř ve složce projektu soubor `test_moje.py` a napiš pytest testy pro svá vyřešená cvičení (`from cviceni import cv03`). Použij `parametrize` pro `je_prvocislo` a `tmp_path` pro `cv13.zalohuj_texty`.
+Nastav ve VS Test Explorer (viz tip) a spusť testy odtud. Pak schválně jednu funkci pokaz – test musí zčervenat.

@@ -1,0 +1,50 @@
+{
+  "ProctenaTeorie": [
+    3,
+    2
+  ],
+  "DokonceneLekce": [],
+  "PosledniLekce": 2,
+  "Otazky": {
+    "03-1": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 2,
+      "Naposledy": "2026-12-01T06:13:32.7231263+00:00"
+    },
+    "03-2": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T06:13:32.7246855+00:00"
+    },
+    "03-3": {
+      "Krabicka": 2,
+      "Spravne": 2,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T06:13:32.7253823+00:00"
+    },
+    "03-4": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "03-5": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "03-6": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    }
+  },
+  "Cviceni": {},
+  "DnyUceni": [
+    "2026-12-01T00:00:00+00:00"
+  ]
+}

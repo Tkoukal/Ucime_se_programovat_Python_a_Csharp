@@ -1,0 +1,152 @@
+@nazev Unit testy a refaktoring
+@popis Proč a jak testovat: xUnit, Fact/Theory, AAA, Test Explorer, testovatelný kód, mockování přes rozhraní a bezpečný refaktoring.
+@uroven Směr medior
+
+=== TEORIE Proč testy
+Kontrola cvičení v této aplikaci je vlastně sada testů. V praxi se píšou pomocí frameworku (**xUnit**, NUnit, MSTest) a pouštějí se automaticky při každé změně.
+- **Rychlá zpětná vazba** – za vteřinu víš, jestli jsi něco nerozbil.
+- **Odvaha refaktorovat** – můžeš kód přepsat a testy ohlídají chování.
+- **Dokumentace** – test ukazuje, jak se kód používá a co má dělat v hraničních případech.
+Na pohovoru na medior pozici skoro vždycky padne otázka na testy.
+
+# Struktura testu: AAA
+```
+[Fact]
+public void Vyber_VicNezZustatek_VyhodiVyjimku()
+{
+    // Arrange – připrav
+    var ucet = new Ucet("Eva");
+    ucet.Vloz(100);
+
+    // Act + Assert – proveď a ověř
+    Assert.Throws<InvalidOperationException>(() => ucet.Vyber(500));
+}
+
+[Theory]
+[InlineData(2024, true)]
+[InlineData(1900, false)]
+[InlineData(2000, true)]
+public void JePrestupny_ZnameRoky(int rok, bool ocekavano)
+{
+    Assert.Equal(ocekavano, Kalendar.JePrestupny(rok));
+}
+```
+- Název testu: `Metoda_Situace_OcekavanyVysledek`.
+- Jeden test = jedna věc. Testuj **hraniční případy**: 0, záporné, prázdné, null, maximum.
+- Nejčastější Assert: `Equal`, `True/False`, `Null/NotNull`, `Contains`, `Empty`, `Throws<T>`, `Equal(a, b, precision)` pro double.
+
+=== TEORIE Testovatelný kód
+Těžko se testuje kód, který sám čte `DateTime.Now`, soubory, databázi nebo `Console.ReadLine()`. Řešení: **závislosti zvenku** přes rozhraní (lekce 16):
+```
+public interface IHodiny { DateTime Ted { get; } }
+public class SystemoveHodiny : IHodiny { public DateTime Ted => DateTime.Now; }
+
+public class Pozdravovac
+{
+    private readonly IHodiny _hodiny;
+    public Pozdravovac(IHodiny hodiny) => _hodiny = hodiny;
+    public string Pozdrav() => _hodiny.Ted.Hour < 12 ? "Dobré ráno" : "Dobrý den";
+}
+
+// v testu podstrčíš falešné hodiny (tzv. fake / stub)
+class FalesneHodiny : IHodiny { public DateTime Ted { get; set; } }
+
+[Fact]
+public void Pozdrav_Rano()
+{
+    var p = new Pozdravovac(new FalesneHodiny { Ted = new DateTime(2026, 1, 1, 8, 0, 0) });
+    Assert.Equal("Dobré ráno", p.Pozdrav());
+}
+```
+Knihovny **Moq** nebo **NSubstitute** vytvoří falešné objekty automaticky. .NET 8 má i hotové `TimeProvider` místo vlastního IHodiny.
+
+# Druhy testů
+- **unit** – jedna třída/metoda, bez disku, sítě, databáze; milisekundy
+- **integrační** – víc částí dohromady (s databází, souborovým systémem)
+- **end-to-end** – celá aplikace jako uživatel
+
+=== TEORIE Refaktoring
+Refaktoring = změna **struktury** kódu bez změny **chování**. Postup: testy zelené → malá změna → testy zelené → …
+Nejčastější "pachy" kódu (code smells) a léky:
+- dlouhá metoda → **Extract Method** (Ctrl+R, Ctrl+M)
+- magická čísla (`* 1.21`) → pojmenovaná konstanta `SazbaDph`
+- duplicitní kód → společná metoda
+- moc parametrů → objekt/record s parametry
+- obří třída "dělá všechno" → rozdělit podle odpovědností (lekce 20)
+- vnořené if na 5 úrovní → guard clauses (`if (!platne) return;`), switch výraz
+- nejasné jméno (`data2`, `x`, `Zpracuj`) → přejmenovat (Ctrl+R, Ctrl+R)
+
+=== UKAZKA Červená → zelená → refaktoring (TDD)
+```
+[Fact]
+public void Sleva_NadTisic_Je10Procent()
+{
+    var k = new Kosik();
+    k.Pridej(new Polozka("Mixér", 1200m));
+    Assert.Equal(1080m, k.CenaPoSleve());
+}
+```
+> 1 | | | **TDD (Test-Driven Development):** nejdřív napíšeš test na funkci, která ještě neexistuje.
+> 4 | | | Kód se ani nezkompiluje – `Kosik` neexistuje. Ctrl+. → **Generate class 'Kosik'**, **Generate method 'Pridej'**…
+> 6 | vysledek=NotImplementedException | ✘ test červený | Spustíme test (Ctrl+R, T). Je **červený** – to je správně, potvrzuje, že test opravdu něco ověřuje.
+> 6 | vysledek=1080 | ✔ test zelený | Napíšeme **nejjednodušší** kód, který test splní: `var suma = ...; return suma > 1000 ? suma * 0.9m : suma;`. Zelená!
+> 6 | vysledek=1080 | ✔ test zelený | **Refaktoring:** `0.9m` → konstanta `SlevaNadTisic`, výpočet do metody `SpocitejSlevu`. Test pořád zelený = nic jsme nerozbili. Pak další test (hranice 1000 přesně? prázdný košík?) a cyklus se opakuje.
+
+=== TIP Visual Studio: testy
+- **Test Explorer** (Ctrl+E, T) – strom testů, spuštění, filtrování, zelená/červená.
+- **Ctrl+R, A** = spusť všechny testy, **Ctrl+R, T** = testy v místě kurzoru, **Ctrl+R, Ctrl+T** = ladit test (breakpointy fungují!).
+- Nad testovací metodou je **CodeLens** ("Run | Debug") a u testovaného kódu ikona, kolik testů ho pokrývá.
+- **Live Unit Testing** (Enterprise) pouští testy průběžně při psaní.
+- Nový testovací projekt: Add → New Project → **xUnit Test Project**, pak pravým na Dependencies → Add Project Reference.
+- V této solution je hotový projekt **UcimeCSharp.Testy** – otevři si `OpakovaniTesty.cs`, testuje jádro této aplikace.
+
+=== KVIZ Kvíz: testy
+? Co znamená AAA ve struktuře testu?
++ Arrange, Act, Assert
+- Assert, Assert, Assert
+- Add, Analyze, Approve
+- Async, Await, Action
+! Připrav, proveď, ověř.
+
+? Čím se liší [Theory] od [Fact]?
+- Theory je pomalejší
++ Theory se spustí pro více sad vstupních dat (InlineData)
+- Fact neumí Assert
+- žádný rozdíl
+! Theory = parametrizovaný test.
+
+? Metoda uvnitř volá DateTime.Now. Proč se špatně testuje?
+- DateTime je pomalý
++ výsledek závisí na skutečném čase a test nejde zopakovat se stejným výsledkem
+- DateTime nejde v testech použít
+- testy neběží ve stejném čase
+! Řešení: předat čas zvenku (IHodiny / TimeProvider).
+
+? Co je refaktoring?
+- přidání nové funkce
+- oprava chyby
++ zlepšení struktury kódu bez změny jeho chování
+- přepsání do jiného jazyka
+! Proto potřebuje testy – ověří, že se chování nezměnilo.
+
+? Jak ověříš v xUnit, že metoda vyhodí výjimku?
+- try/catch v testu a Assert.True(false)
++ Assert.Throws<TypVyjimky>(() => metoda())
+- [ExpectedException]
+- nejde to
+! [ExpectedException] je z MSTestu/starého NUnit; v xUnit se používá Assert.Throws.
+
+=== CVICENI Testy v solution
+1. Otevři **Test Explorer** (Ctrl+E, T) a spusť všechny testy projektu **UcimeCSharp.Testy**.
+2. V `MojeTesty.cs` odstraň `Skip` a napiš dva testy podle zadání v komentáři.
+3. Napiš testy pro svá řešení cvičení 3 (cykly) a 6 (řetězce) – hlavně **hraniční případy**.
+4. Schválně rozbij kód (třeba `>=` místo `>`) a podívej se, že test zčervená. Pak ho oprav.
+5. Ladění testu: breakpoint do testu → pravým na test → **Debug**.
+
+=== CVICENI Projekt: Nákupní košík řízený testy (TDD)
+Nová solution: knihovna **Kosik** (Class Library) + **Kosik.Testy** (xUnit). Napiš nejdřív testy, pak kód:
+- přidání položky, změna množství, odebrání
+- celková cena, DPH (21 % a 12 %), sleva 10 % nad 1000 Kč, slevový kupon (procento / pevná částka, nejde do mínusu)
+- neplatné vstupy vyhodí výjimku (záporná cena, množství 0)
+- datum platnosti kuponu přes `TimeProvider` (nebo vlastní IHodiny) → testovatelné
+Cíl: aspoň 20 testů, všechny zelené. Nakonec k tomu udělej jednoduché konzolové nebo WinForms rozhraní.

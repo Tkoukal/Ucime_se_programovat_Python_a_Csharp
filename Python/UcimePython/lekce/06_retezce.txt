@@ -1,0 +1,133 @@
+@nazev Práce s textem
+@popis Metody řetězců, indexy a slicing, f-stringy a formátování čísel, split a join.
+@uroven Základy
+
+=== TEORIE Řetězec (str)
+Text je v Pythonu typ `str`. Je to **neměnná** posloupnost znaků – každá "změna" ve skutečnosti vytvoří **nový** text.
+```
+s = "Ahoj světe"
+len(s)            # 10
+s[0]              # 'A'
+s[-1]             # 'e'
+s[0:4]            # 'Ahoj'   (slicing: od 0 do 4 bez 4)
+s[5:]             # 'světe'
+s[::-1]           # 'etěvs johA'  (obrácený text)
+"svět" in s       # True
+```
+! `s[0] = "a"` nejde → `TypeError`. Musíš vytvořit nový text: `s = "a" + s[1:]`.
+
+=== TEORIE Nejpoužívanější metody
+- `s.upper()`, `s.lower()`, `s.capitalize()`, `s.title()`
+- `s.strip()` – ořízne mezery (a konce řádků) na krajích; `lstrip`, `rstrip`
+- `s.replace("co", "čím")`
+- `s.split()` – rozdělí podle mezer → seznam; `s.split(";")` podle středníku
+- `"-".join(seznam)` – spojí seznam textů oddělovačem (opak split)
+- `s.startswith("Ahoj")`, `s.endswith(".txt")`
+- `s.find("x")` – index, nebo -1; `s.count("a")` – počet výskytů
+- `s.isdigit()`, `s.isalpha()`, `s.isspace()`
+- `s.zfill(3)` – doplní nuly zleva: `"7".zfill(3)` → `"007"`
+
+Žádná metoda nemění původní text! `s.upper()` vrátí **nový** text – musíš ho uložit: `s = s.upper()`.
+
+=== UKAZKA Úprava textu
+```
+vstup = "  Jan NOVÁK  "
+cisty = vstup.strip()                   #> `strip()` ořízne mezery na krajích. Původní `vstup` zůstal stejný!
+jmeno = cisty.title()                   #> `title()` = první písmeno každého slova velké.
+casti = jmeno.split()                   #> Rozdělení podle mezer → seznam ['Jan', 'Novák'].
+inicialy = casti[0][0] + casti[1][0]    #> `casti[0][0]` = první znak prvního slova.
+login = (casti[1][:4] + casti[0][:2]).lower()   #> Slicing `[:4]` = první 4 znaky.
+print(jmeno, inicialy, login)
+```
+
+=== TEORIE f-stringy a formátování
+f-string (`f"…"`) dosadí hodnoty ve `{}`. Za dvojtečku můžeš napsat **formát**:
+```
+cena = 1234.5
+f"{cena:.2f}"        # '1234.50'      2 desetinná místa
+f"{cena:,.2f}"       # '1,234.50'     oddělovač tisíců
+f"{cena:10.2f}"      # '   1234.50'   zarovnáno vpravo na 10 znaků
+f"{'Chléb':<10}|"    # 'Chléb     |'  vlevo na 10
+f"{'Chléb':>10}|"    # '     Chléb|'  vpravo
+f"{'Chléb':^10}|"    # '  Chléb   |'  na střed
+f"{7:03}"            # '007'
+f"{0.256:.0%}"       # '26%'
+f"{datum:%d.%m.%Y}"  # '05.01.2026'   (u datumu z modulu datetime)
+f"{x=}"              # 'x=42'          rychlé ladění!
+```
+# Česká desetinná čárka
+Python píše čísla vždy s **tečkou**. Pro češtinu: `f"{cena:.2f}".replace(".", ",")`, nebo modul `locale`.
+
+=== UKAZKA Tabulka zarovnaná f-stringy
+```
+zbozi = [("Chléb", 42.0), ("Máslo", 59.9), ("Sýr Eidam", 39.9)]
+print(f"{'Zboží':<12}{'Cena':>8}")      #> `<12` = vlevo na 12 znaků, `>8` = vpravo na 8.
+for nazev, cena in zbozi:               #> Rozbalení dvojice (název, cena) rovnou v `for`.
+    print(f"{nazev:<12}{cena:>8.2f}")   #> `.2f` = vždy 2 desetinná místa → sloupec čísel je rovný.
+celkem = sum(c for _, c in zbozi)
+print(f"{'Celkem':<12}{celkem:>8.2f}")
+```
+
+=== TEORIE Speciální znaky a víceřádkové texty
+- `\n` = nový řádek, `\t` = tabulátor, `\\` = zpětné lomítko, `\"` = uvozovka
+- **Raw string** `r"C:\novy\text"` – zpětná lomítka se neberou jako speciální. Hodí se na cesty ve Windows (nebo rovnou používej `/` či `pathlib`).
+- Víceřádkový text: trojité uvozovky `"""…"""`
+! Cesta `"C:\novy"` obsahuje `\n` = nový řádek! Proto `r"C:\novy"` nebo `"C:/novy"`.
+
+# Skládání hodně textu
+Lepení v cyklu (`s += …`) je u tisíců kusů pomalé. Lepší je sbírat kousky do seznamu a nakonec `"".join(kousky)`.
+
+=== TIP Visual Studio: Text Visualizer a hledání
+- V debuggeru u textové proměnné klikni na **lupu** → **Text Visualizer** ukáže dlouhý text celý a s odřádkováním.
+- `Ctrl+F` hledá v souboru, `Ctrl+Shift+F` ve všech souborech. Ikonka `.*` zapne **regulární výrazy**.
+- `Ctrl+H` = nahradit. Alt+klik nebo Shift+Alt+šipky = úprava více řádků najednou (sloupcový výběr).
+
+=== KVIZ Kvíz: text
+? Co vrátí `"Python"[1:4]`?
+- "Pyt"
++ "yth"
+- "ytho"
+- "Pyth"
+! Index 1 je 'y', konec 4 se nezahrnuje → znaky 1, 2, 3 = "yth".
+
+? Co vypíše tento kód?
+```
+s = "ahoj"
+s.upper()
+print(s)
+```
++ ahoj
+- AHOJ
+- Ahoj
+- None
+! Metody textu nemění původní text, vrací nový. Výsledek `upper()` se tu zahodil.
+
+? Jak spojíš seznam `["a", "b", "c"]` do textu "a, b, c"?
+- ["a", "b", "c"].join(", ")
++ ", ".join(["a", "b", "c"])
+- str(["a", "b", "c"])
+- "a" + "b" + "c"
+! `join` se volá na ODDĚLOVAČI a dostane seznam textů.
+
+? Co je výsledkem `f"{3.14159:.2f}"`?
+- "3.14159"
++ "3.14"
+- "3.1"
+- "3,14"
+! `.2f` = 2 desetinná místa, Python používá tečku.
+
+? Proč je `"C:\nová složka"` problém?
+- Python nezná diakritiku
++ `\n` se přečte jako znak nového řádku
+- chybí dvojtečka
+- cesty musí končit lomítkem
+! Použij raw string `r"C:\nová složka"` nebo lomítka `/`.
+
+=== CVICENI Práce s textem
+@soubor cviceni/cv06.py
+@kontrola 6
+Doplň funkce. Hodně z nich jde napsat na jeden řádek – ale klidně nejdřív postupně po krocích a pak zkracuj.
+- `inicialy("eva  nová")` – pozor na dvě mezery. `split()` bez parametru je zvládne, `split(" ")` ne. Vyzkoušej si obojí v Interactive Window!
+
+=== CVICENI Mini-projekt: Analyzátor textu
+Program načte větu a vypíše: počet slov, počet samohlásek, nejdelší slovo, větu pozpátku a jestli je palindrom. Výstup zarovnej f-stringy do tabulky.

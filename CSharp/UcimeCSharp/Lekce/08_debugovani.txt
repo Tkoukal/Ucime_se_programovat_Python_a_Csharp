@@ -1,0 +1,127 @@
+@nazev Debugování ve Visual Studiu
+@popis Jak systematicky najít chybu: breakpointy, krokování, Locals/Watch/Immediate, podmíněné breakpointy, Call Stack, Debug.WriteLine a Assert.
+@uroven Pokročilé základy
+
+=== TEORIE Debugování je dovednost, ne štěstí
+Programátor stráví hledáním chyb víc času než psaním nového kódu. Dobrý postup:
+- **1. Zopakuj chybu.** Najdi vstup, se kterým chyba nastává vždy.
+- **2. Formuluj hypotézu.** "Myslím, že `soucet` je špatně už po prvním průchodu."
+- **3. Ověř ji v debuggeru** – ne přidáváním náhodných změn do kódu!
+- **4. Oprav příčinu**, ne příznak.
+- **5. Ověř opravu** (spusť znovu testy / kontrolu).
+
+# Co je breakpoint
+Značka na řádku, kde se program **zastaví před provedením** toho řádku. Pak můžeš zkoumat všechny proměnné a krokovat.
+- **F9** nebo klik do šedého pruhu vlevo = přidat/odebrat
+- **Ctrl+Shift+F9** = smazat všechny
+- okno **Breakpoints** (Ctrl+Alt+B) = přehled, dočasné vypnutí
+
+# Krokování
+| klávesa     | příkaz      | co dělá
+| `F5`        | Continue    | pokračuj do dalšího breakpointu
+| `F10`       | Step Over   | proveď řádek (volané metody celé najednou)
+| `F11`       | Step Into   | vstup do volané metody
+| `Shift+F11` | Step Out    | dokonči metodu a vrať se o úroveň výš
+| `Ctrl+F10`  | Run to Cursor | dojeď na řádek s kurzorem
+| `Shift+F5`  | Stop        | ukonči ladění
+| `Ctrl+Shift+F5` | Restart | spusť znovu
+Žlutou šipku vlevo (aktuální řádek) můžeš **přetáhnout myší** zpět a řádek provést znovu (Set Next Statement)!
+
+=== TEORIE Okna debuggeru
+- **Locals** – všechny proměnné aktuální metody. Změněné hodnoty jsou červeně.
+- **Autos** – proměnné z aktuálního a předchozího řádku.
+- **Watch** – sem si napíšeš, co chceš sledovat: `soucet`, `pole[i]`, `seznam.Count`, `x > 10`. Hodnotu můžeš i **přepsat** dvojklikem.
+- **Immediate** (Ctrl+Alt+I) – tady můžeš za běhu psát C# výrazy a volat metody: `JePrvocislo(91)`, `seznam.Where(x => x > 5).ToList()`.
+- **Call Stack** – kudy se program do aktuálního místa dostal.
+- **Output** – výpisy `Debug.WriteLine`, informace o výjimkách.
+- **Diagnostic Tools** – paměť a procesor během běhu.
+
+# Pokročilé breakpointy (pravé tlačítko na červenou tečku)
+- **Conditions → Conditional Expression**: `i == 500` nebo `jmeno == "Novák"` → zastaví se jen tehdy.
+- **Conditions → Hit Count**: zastav se až při 10. průchodu.
+- **Actions** (tracepoint): nezastaví, jen vypíše do Output např. `i = {i}, soucet = {soucet}`. Kosočtverec místo kolečka.
+- **Data breakpoint** (u .NET Core 3+): zastav se, když se **změní hodnota** vlastnosti objektu.
+
+# Ladění bez debuggeru
+```
+using System.Diagnostics;
+Debug.WriteLine($"soucet = {soucet}");    // jen v Debug buildu, do okna Output
+Debug.Assert(soucet >= 0, "Součet nesmí být záporný!");   // v Debugu zastaví, když neplatí
+```
+
+=== UKAZKA Hon na chybu: proč průměr vychází špatně?
+```
+static double Prumer(int[] cisla)
+{
+    int soucet = 0;
+    for (int i = 0; i < cisla.Length; i++)
+        soucet += cisla[i];
+    return soucet / cisla.Length;
+}
+// volání: Prumer(new[] { 1, 2 })  → čekám 1.5, dostanu 1
+```
+> 1 | cisla=[1, 2] | | Hypotéza: "něco je špatně se součtem". Dáme breakpoint na řádek 3 a F5. Debugger se zastaví a v Locals vidíme `cisla`.
+> 3 | cisla=[1, 2]; soucet=0 | | F10. `soucet` = 0, v pořádku.
+> 5 | cisla=[1, 2]; soucet=1; i=0 | | F10, F10… Sledujeme v Locals: po prvním průchodu soucet = 1 ✔.
+> 5 | cisla=[1, 2]; soucet=3; i=1 | | Po druhém průchodu soucet = 3 ✔. **Hypotéza vyvrácena** – součet je dobře.
+> 6 | cisla=[1, 2]; soucet=3 | | Jsme na řádku s return. Do okna **Watch** napíšeme `soucet / cisla.Length` → ukáže **1**. A `(double)soucet / cisla.Length` → **1.5**. Mám to!
+> 6 | cisla=[1, 2]; soucet=3 | | Příčina: `int / int` = celočíselné dělení. Převod na double až PO dělení nepomůže. **Oprava:** `return (double)soucet / cisla.Length;`
+
+=== TIP Debugování v této aplikaci
+- V menu **4) Kontrola cvičení** zapni volbu **D**. Když aplikaci spustíš přes **F5**, debugger se zastaví těsně před každým testem. Stiskni **F11** a jsi přímo ve své metodě.
+- Když test spadne na výjimce, kontrola ti vypíše **soubor a řádek**. Dej tam breakpoint.
+- V cvičení 8 je kód schválně rozbitý. Nehledej chyby čtením – **najdi je v debuggeru**. Je to trénink na skutečnou práci.
+- Tip: **Hot Reload** (ikona plamínku v liště nebo Alt+F10) – můžeš upravit kód za běhu a pokračovat bez restartu.
+
+=== KVIZ Kvíz: debugování
+? Breakpoint je na řádku `x = 5;`. Debugger se zastavil. Jakou hodnotu má teď x?
++ původní – řádek se ještě neprovedl
+- 5
+- vždy 0
+- nedá se zjistit
+! Debugger se zastaví PŘED provedením řádku. Po F10 bude x = 5.
+
+? Chyba nastává jen při 800. průchodu cyklem. Co uděláš?
+- 800× zmáčknu F10
++ podmíněný breakpoint (i == 800)
+- přidám 800 Console.WriteLine
+- přepíšu cyklus
+! Conditional breakpoint tě dovede rovnou na místo.
+
+? Ve kterém okně můžeš za běhu zavolat metodu a vidět výsledek?
+- Locals
+- Call Stack
++ Immediate Window
+- Error List
+! Immediate (Ctrl+Alt+I) vyhodnocuje výrazy v kontextu aktuálního místa programu.
+
+? Program "potichu" nedělá, co má, nic nespadne. Co může pomoct?
+- nic, musí to spadnout
++ zapnout v Exception Settings zastavování na všech CLR výjimkách
+- smazat všechny try/catch
+- přeinstalovat Visual Studio
+! Často někde nějaký catch výjimku spolkne. Exception Settings tě zastaví už ve chvíli, kdy výjimka vznikne.
+
+? Jsi hluboko v metodě a chceš se vrátit do volající. Klávesa?
+- F10
+- F11
++ Shift+F11
+- Ctrl+F5
+! Step Out dokončí aktuální metodu a zastaví se v metodě, která ji volala.
+
+? Co je tracepoint?
+- breakpoint, který smaže proměnnou
++ breakpoint, který místo zastavení vypíše zprávu do okna Output
+- breakpoint jen pro výjimky
+- jiný název pro Watch
+! Hodí se tam, kde zastavení vadí (časování, UI) – jako Console.WriteLine bez úpravy kódu.
+
+=== CVICENI Oprav rozbitý kód pomocí debuggeru
+@soubor Cviceni/Cv08_Debug.cs
+@kontrola 8
+V tomhle souboru je kód **už napsaný**, ale každá metoda má chybu (celkem 8 chyb).
+1. Spusť kontrolu 8 a podívej se, co padá.
+2. Ke každé chybě si zapiš hypotézu.
+3. Ověř ji debuggerem: breakpoint, F10, okna Locals a Watch, u výjimky okno Call Stack.
+4. Oprav a spusť znovu.
+Zkus si u každé opravy zformulovat **proč** to bylo špatně. Opravené verze s vysvětlením jsou v `Reseni/Cv08_Debug.cs`.

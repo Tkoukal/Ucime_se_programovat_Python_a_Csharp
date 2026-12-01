@@ -1,0 +1,140 @@
+@nazev Databáze: SQL, sqlite3 a SQLAlchemy
+@popis Proč databáze, základy SQL, sqlite3 ze standardní knihovny, parametrizované dotazy a SQL injection, transakce a ORM SQLAlchemy.
+@uroven Směr medior
+
+=== TEORIE Proč databáze
+Soubory CSV/JSON stačí na málo dat a jednoho uživatele. **Databáze** přidá:
+- rychlé **hledání** i v milionech záznamů (indexy)
+- **transakce** – buď se uloží všechno, nebo nic
+- souběžný přístup více uživatelů
+- **vztahy** mezi tabulkami a hlídání pravidel (unikátní e-mail, povinná pole)
+
+**Relační databáze** ukládá data do **tabulek** (řádky × sloupce) a pracuje se s nimi jazykem **SQL**. Známé: SQLite (soubor, bez serveru – ideální na učení a desktopové aplikace), PostgreSQL, MySQL/MariaDB, Microsoft SQL Server.
+
+=== TEORIE SQL v kostce
+```
+CREATE TABLE vydaje (
+    id INTEGER PRIMARY KEY,
+    datum TEXT NOT NULL,
+    kategorie TEXT NOT NULL,
+    castka REAL NOT NULL CHECK (castka > 0)
+);
+INSERT INTO vydaje (datum, kategorie, castka) VALUES ('2026-12-01', 'jídlo', 250);
+SELECT kategorie, SUM(castka) AS celkem
+  FROM vydaje
+ WHERE datum >= '2026-12-01'
+ GROUP BY kategorie
+ ORDER BY celkem DESC;
+UPDATE vydaje SET castka = 260 WHERE id = 1;
+DELETE FROM vydaje WHERE id = 1;
+```
+- **PRIMARY KEY** – jednoznačný identifikátor řádku
+- **JOIN** – spojení tabulek: `SELECT … FROM objednavky o JOIN zakaznici z ON z.id = o.zakaznik_id`
+- **INDEX** – zrychlí hledání podle sloupce
+! `UPDATE` a `DELETE` **bez WHERE** změní/smaže **celou tabulku**. Vždycky si to dvakrát přečti.
+
+=== TEORIE sqlite3 v Pythonu
+```
+import sqlite3
+spojeni = sqlite3.connect("ucetnictvi.db")        # soubor se vytvoří sám
+spojeni.row_factory = sqlite3.Row                  # řádky jako slovníky: r["castka"]
+
+with spojeni:                                      # transakce: commit, nebo při chybě rollback
+    spojeni.execute("INSERT INTO vydaje (datum, kategorie, castka) VALUES (?, ?, ?)",
+                    ("2026-12-01", "jídlo", 250))
+
+for r in spojeni.execute("SELECT * FROM vydaje WHERE kategorie = ?", (kategorie,)):
+    print(r["datum"], r["castka"])
+spojeni.close()
+```
+# SQL injection – nejznámější bezpečnostní chyba
+! **Nikdy** neskládej SQL z textu od uživatele: `f"SELECT * FROM uzivatele WHERE jmeno = '{jmeno}'"`. Když někdo zadá `' OR '1'='1`, dostane všechny uživatele. Horší vstupy umí smazat tabulky.
+Vždy používej **parametry** `?` – databáze je vloží bezpečně jako hodnoty, ne jako kód.
+
+=== UKAZKA SQLite v paměti
+```
+import sqlite3
+db = sqlite3.connect(":memory:")                  #> ":memory:" = databáze jen v paměti. Ideální na zkoušení a testy.
+db.execute("CREATE TABLE vydaje (kategorie TEXT, castka REAL)")
+data = [("jídlo", 250), ("doprava", 40), ("jídlo", 120)]
+db.executemany("INSERT INTO vydaje VALUES (?, ?)", data)   #> `?` = parametry. Bezpečné proti SQL injection.
+db.commit()                                       #> Potvrzení transakce – teprve teď jsou data opravdu uložená.
+radky = db.execute("SELECT kategorie, SUM(castka) FROM vydaje GROUP BY kategorie ORDER BY 2 DESC").fetchall()
+print(radky)                                      #> Seskupení a součty spočítala databáze, ne Python.
+utok = "x' OR '1'='1"
+pocet = db.execute("SELECT COUNT(*) FROM vydaje WHERE kategorie = ?", (utok,)).fetchone()[0]   #> Útok se vzal jako obyčejný text → 0 výsledků.
+print(pocet)
+```
+
+=== TEORIE ORM: SQLAlchemy
+**ORM** (Object-Relational Mapping) mapuje tabulky na třídy. Píšeš Python místo SQL, SQL se vygeneruje (`pip install sqlalchemy`):
+```
+from sqlalchemy import create_engine, String, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
+
+class Zaklad(DeclarativeBase): pass
+
+class Vydaj(Zaklad):
+    __tablename__ = "vydaje"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kategorie: Mapped[str] = mapped_column(String(50))
+    castka: Mapped[float]
+
+engine = create_engine("sqlite:///ucetnictvi.db", echo=True)   # echo = ukaž SQL
+Zaklad.metadata.create_all(engine)
+
+with Session(engine) as session:
+    session.add(Vydaj(kategorie="jídlo", castka=250))
+    session.commit()
+    for v in session.scalars(select(Vydaj).where(Vydaj.castka > 100)):
+        print(v.kategorie, v.castka)
+```
+- Výhody: méně psaní, nezávislost na konkrétní databázi, typy
+- Nevýhody: musíš chápat, jaké SQL vzniká (`echo=True`), jinak hrozí pomalé dotazy
+- Změny struktury tabulek ve firmě řeší **migrace** (nástroj **Alembic**)
+Obdoba v C#: Entity Framework Core. V Djangu je ORM vestavěné.
+
+=== TIP Visual Studio a nástroje na databáze
+- **DB Browser for SQLite** (zdarma) – otevřeš `.db` soubor, prohlížíš tabulky, zkoušíš SQL.
+- Visual Studio: **View → SQL Server Object Explorer** pro SQL Server (LocalDB je součástí VS).
+- V debuggeru si zobraz SQL dotaz v proměnné přes Text Visualizer a zkopíruj ho do nástroje – uvidíš, co přesně vrací.
+
+=== KVIZ Kvíz: databáze
+? Jak bezpečně vložíš hodnotu od uživatele do SQL dotazu?
+- f"... WHERE jmeno = '{jmeno}'"
+- "... WHERE jmeno = '" + jmeno + "'"
++ "... WHERE jmeno = ?", (jmeno,)
+- stačí jmeno.strip()
+! Parametry zabrání SQL injection – hodnota se nikdy nevykoná jako kód.
+
+? Co udělá `DELETE FROM vydaje` bez WHERE?
+- nic, vyžaduje WHERE
++ smaže všechny řádky tabulky
+- smaže tabulku včetně struktury
+- smaže první řádek
+! Celá tabulka bude prázdná. Struktura zůstane (to by byl DROP TABLE).
+
+? K čemu je transakce?
++ skupina změn se uloží buď celá, nebo vůbec
+- zrychlí SELECT
+- zašifruje databázi
+- vytvoří zálohu
+! Převod peněz: odečíst z jednoho účtu a přičíst na druhý musí proběhnout obojí.
+
+? Co je ORM?
+- typ databáze
++ knihovna, která mapuje tabulky na třídy a generuje SQL
+- jazyk pro dotazy
+- nástroj na zálohy
+! SQLAlchemy (Python), Entity Framework (C#), Hibernate (Java).
+
+? Kdy se hodí SQLite?
++ desktopové a menší aplikace, testy, učení – databáze je jeden soubor
+- web s tisíci souběžných zápisů
+- jen pro mobilní telefony
+- nikdy, je zastaralá
+! Pro velký web se volí PostgreSQL apod., ale SQLite je všude (i v prohlížeči a telefonu).
+
+=== CVICENI Mini-projekt: Výdaje v databázi
+Přepiš ukládání své evidence výdajů z CSV do **SQLite**: tabulka `vydaje`, funkce `pridej`, `seznam(od, do)`, `souhrn_podle_kategorie()`. Všechno s parametry `?`. Napiš k tomu pytest testy nad databází `":memory:"`.
+Bonus: totéž přes SQLAlchemy.

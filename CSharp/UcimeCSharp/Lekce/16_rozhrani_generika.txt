@@ -1,0 +1,180 @@
+@nazev Rozhraní, generika, delegáti a události
+@popis Jak psát kód, který se dá rozšiřovat a testovat: interface, generické třídy a metody, Func/Action, události, enum a pattern matching.
+@uroven Směr medior
+
+=== TEORIE Rozhraní (interface) – smlouva
+Rozhraní říká **co** třída umí, ne **jak**. Třída může implementovat víc rozhraní (ale dědit jen z jedné třídy).
+```
+public interface IUloziste
+{
+    void Uloz(string klic, string hodnota);
+    string? Nacti(string klic);
+}
+
+public class SouboroveUloziste : IUloziste { /* ukládá do souborů */ }
+public class PametoveUloziste : IUloziste { /* Dictionary v paměti – ideální pro testy */ }
+
+public class Nastaveni
+{
+    private readonly IUloziste _uloziste;
+    public Nastaveni(IUloziste uloziste) => _uloziste = uloziste;   // nezajímá ho, které to je!
+}
+```
+Tohle je základ **dependency injection** (lekce 20) a testovatelnosti. Medior se pozná podle toho, že píše kód proti rozhraním.
+
+# Rozhraní z .NET, která potkáš všude
+- `IEnumerable<T>` – "dá se to projít foreachem" (všechny kolekce, LINQ)
+- `IDisposable` – "uvolni mě" (`using`) – soubory, spojení, grafika
+- `IComparable<T>` – "umím se porovnat" (řazení)
+- `IEquatable<T>` – rovnost
+- `INotifyPropertyChanged` – data binding v WPF/MAUI
+
+=== TEORIE Generika
+Generika = kód, který funguje pro **libovolný typ** a přesto je typově bezpečný. `List<T>` jsi už používal.
+```
+public class Zasobnik<T>
+{
+    private readonly List<T> _prvky = new();
+    public void Vloz(T prvek) => _prvky.Add(prvek);
+    public T Vyber()
+    {
+        if (_prvky.Count == 0) throw new InvalidOperationException("Zásobník je prázdný");
+        var p = _prvky[^1];
+        _prvky.RemoveAt(_prvky.Count - 1);
+        return p;
+    }
+}
+
+// generická metoda s omezením (constraint)
+public static T Nejvetsi<T>(IEnumerable<T> polozky) where T : IComparable<T>
+{
+    return polozky.Aggregate((a, b) => a.CompareTo(b) >= 0 ? a : b);
+}
+```
+Omezení: `where T : class`, `struct`, `new()`, `IRozhrani`, `ZakladniTrida`.
+
+=== TEORIE Delegáti, lambdy a události
+**Delegát** = proměnná, která obsahuje metodu. Prakticky používáš hotové typy:
+- `Action<T>` – metoda bez návratové hodnoty
+- `Func<T, TResult>` – metoda s návratovou hodnotou
+- `Predicate<T>` – metoda vracející bool
+```
+Func<decimal, decimal> sDph = cena => cena * 1.21m;
+List<Func<decimal, decimal>> slevy = new() { c => c * 0.9m, c => c - 50 };
+decimal vysledna = slevy.Aggregate(1000m, (cena, sleva) => sleva(cena));
+```
+**Událost (event)** = delegát, na který se mohou ostatní "přihlásit". Přesně tak fungují `Click` ve WinForms.
+```
+public class Teplomer
+{
+    public event EventHandler<double>? TeplotaZmenena;
+    private double _teplota;
+    public double Teplota
+    {
+        get => _teplota;
+        set { _teplota = value; TeplotaZmenena?.Invoke(this, value); }
+    }
+}
+var t = new Teplomer();
+t.TeplotaZmenena += (s, hodnota) => Console.WriteLine($"Nová teplota: {hodnota}");
+t.Teplota = 22.5;
+```
+
+=== TEORIE enum a pattern matching
+```
+public enum StavObjednavky { Nova, Zaplacena, Odeslana, Dorucena, Zrusena }
+
+string popis = stav switch
+{
+    StavObjednavky.Nova => "čeká na platbu",
+    StavObjednavky.Zaplacena or StavObjednavky.Odeslana => "na cestě",
+    _ => "uzavřeno"
+};
+
+// pattern matching na typy a vlastnosti
+string Popis(object o) => o switch
+{
+    null => "nic",
+    int n when n < 0 => "záporné číslo",
+    int n => $"číslo {n}",
+    string { Length: 0 } => "prázdný text",
+    string s => $"text {s}",
+    Produkt { Cena: > 1000 } p => $"drahý produkt {p.Nazev}",
+    _ => o.GetType().Name
+};
+```
+
+=== UKAZKA Polymorfismus přes rozhraní
+```
+interface ITvar { double Obsah(); }
+record Ctverec(double A) : ITvar { public double Obsah() => A * A; }
+record Kruh(double R) : ITvar { public double Obsah() => Math.PI * R * R; }
+
+List<ITvar> tvary = new() { new Ctverec(2), new Kruh(1) };
+double celkem = tvary.Sum(t => t.Obsah());
+Console.WriteLine($"{celkem:0.00}");
+```
+> 1 | | | Rozhraní definuje jen podpis metody `Obsah()`. Nemá žádný kód.
+> 2 | | | `Ctverec` slibuje, že ITvar splní – a musí implementovat `Obsah()`. Jinak chyba kompilace.
+> 3 | | | `Kruh` implementuje stejné rozhraní, ale počítá jinak.
+> 5 | tvary=[Ctverec(2), Kruh(1)] | | Do seznamu typu `ITvar` dáme objekty různých tříd. Seznam ví jen to, že "umí Obsah()".
+> 6 | celkem=7.14 | | `Sum` zavolá `Obsah()` na každém prvku – pokaždé se spustí metoda **skutečné třídy**: 4 + 3.14.
+> 7 | celkem=7.14 | 7.14 | Když zítra přidáš `Trojuhelnik : ITvar`, tenhle kód nemusíš vůbec měnit. To je **princip Open/Closed** (lekce 20).
+
+=== TIP Visual Studio: práce s rozhraními
+- Napiš `class X : IRozhrani`, Ctrl+. → **Implement interface** – VS vygeneruje všechny metody.
+- Na třídě Ctrl+. → **Extract interface** – vytvoří rozhraní z veřejných metod.
+- **Ctrl+F12** (Go To Implementation) – z rozhraní skočíš na třídy, které ho implementují.
+- **View → Class Diagram** (komponenta Class Designer z instalátoru VS) – grafický diagram tříd a rozhraní.
+- Snippet `interface`, `enum`, `switch`.
+
+=== KVIZ Kvíz: rozhraní a generika
+? Kolik rozhraní může třída implementovat?
+- jedno
+- dvě
++ libovolně mnoho
+- žádné, pokud dědí z třídy
+! Dědit lze jen z jedné třídy, rozhraní může být kolik chceš.
+
+? Proč psát `Nastaveni(IUloziste u)` místo `Nastaveni(SouboroveUloziste u)`?
++ můžeš podstrčit jinou implementaci, třeba v testech
+- je to rychlejší
+- jinak to nejde zkompilovat
+- rozhraní zabírá méně paměti
+! Závislost na abstrakci = volnější vazba, snadné testování a výměna.
+
+? Co znamená `where T : IComparable<T>`?
+- T musí být číslo
++ T musí implementovat IComparable<T> (dá se porovnávat)
+- T nesmí být null
+- T je pole
+! Díky omezení můžeš v generické metodě volat CompareTo.
+
+? Jaký typ má `x => x.Length > 3` pro string x?
+- Action<string>
++ Func<string, bool>
+- Func<bool, string>
+- EventHandler
+! Vstup string, výstup bool.
+
+? Proč se událost vyvolává jako `Udalost?.Invoke(this, e)`?
+- ? zrychlí volání
++ když se nikdo nepřihlásil, je událost null a bez ?. by nastala NullReferenceException
+- Invoke je povinné kvůli vláknům
+- nijak jinak to nejde
+! ?. zavolá Invoke jen tehdy, když událost není null.
+
+=== CVICENI Projekt: Plugin kalkulačka
+Napiš konzolovou kalkulačku, kde je každá operace samostatná třída implementující rozhraní:
+```
+public interface IOperace
+{
+    string Symbol { get; }
+    string Popis { get; }
+    double Proved(double a, double b);
+}
+```
+- seznam operací `List<IOperace>`, menu se generuje ze seznamu
+- přidání nové operace (mocnina, modulo, průměr) = **jen nová třída**, zbytek kódu se nemění
+- bonus: operace najdi automaticky reflexí: `typeof(IOperace).Assembly.GetTypes().Where(t => typeof(IOperace).IsAssignableFrom(t) && !t.IsInterface)`
+- bonus 2: generická třída `Historie<T>` s metodami Pridej, Posledni(n), a událostí `Pridano`

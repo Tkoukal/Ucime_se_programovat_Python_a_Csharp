@@ -1,0 +1,3 @@
+# Aplikace sama nepotřebuje žádné balíčky – stačí čistý Python 3.10+ (s tkinterem, ten je v instalátoru z python.org).
+# Pro testy (lekce 18):
+pytest

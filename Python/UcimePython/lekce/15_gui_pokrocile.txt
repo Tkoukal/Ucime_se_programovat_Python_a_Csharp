@@ -1,0 +1,183 @@
+@nazev GUI pokročile
+@popis Treeview s daty, menu, dialogy, oddělení logiky od okna, dlouhé operace bez zamrznutí (after, vlákna) a balení do tříd.
+@uroven Praxe
+
+=== TEORIE Okno jako třída
+Jak okno roste, funkce a globální proměnné se začnou plést. Profesionálně se okno píše jako **třída**:
+```
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+class HlavniOkno(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Správce úkolů")
+        self._vytvor_komponenty()
+
+    def _vytvor_komponenty(self):
+        self.pole = ttk.Entry(self)
+        self.pole.pack(fill="x", padx=5, pady=5)
+        self.pole.bind("<Return>", lambda e: self.pridej())   # Enter = přidat
+        ttk.Button(self, text="Přidat", command=self.pridej).pack()
+
+    def pridej(self):
+        ...
+
+if __name__ == "__main__":
+    HlavniOkno().mainloop()
+```
+- komponenty jsou atributy `self.…`, handlery jsou metody
+- `bind("<Událost>", funkce)` – obecné události: `<Return>`, `<Double-1>` (dvojklik), `<Key>`, `<Control-s>`, `<<TreeviewSelect>>`
+- `if __name__ == "__main__":` – kód se spustí jen při přímém spuštění souboru, ne při importu
+
+=== TEORIE Oddělení logiky od okna
+Nejdůležitější zásada GUI programování: **okno jen zobrazuje a předává kliky**. Výpočty, ukládání a pravidla patří do obyčejných tříd/funkcí **bez tkinteru**.
+- logiku pak můžeš **testovat** (pytest neumí klikat do okna, ale funkci zavolá)
+- stejnou logiku použiješ v konzoli, na webu, v jiném GUI
+- tomuto rozdělení se říká **MVC / MVVM** (Model – View – Controller/ViewModel)
+```
+# model.py – žádný tkinter!
+class SeznamUkolu:
+    def __init__(self): self.ukoly = []
+    def pridej(self, text):
+        if not text.strip():
+            raise ValueError("Úkol nesmí být prázdný.")
+        self.ukoly.append({"text": text.strip(), "hotovo": False})
+
+# okno.py
+def pridej(self):
+    try:
+        self.model.pridej(self.pole.get())
+    except ValueError as ex:
+        messagebox.showwarning("Pozor", str(ex))
+        return
+    self.obnov_seznam()
+```
+
+=== TEORIE Treeview, menu a dialogy
+# Treeview jako tabulka
+```
+tabulka = ttk.Treeview(okno, columns=("nazev", "cena"), show="headings")
+tabulka.heading("nazev", text="Název")
+tabulka.heading("cena", text="Cena")
+tabulka.column("cena", anchor="e", width=80)
+for p in produkty:
+    tabulka.insert("", "end", values=(p.nazev, f"{p.cena:.2f}"))
+vybrane = tabulka.selection()                 # id vybraných řádků
+hodnoty = tabulka.item(vybrane[0], "values")
+tabulka.delete(*tabulka.get_children())       # smazat vše
+```
+# Menu
+```
+menu = tk.Menu(okno)
+soubor = tk.Menu(menu, tearoff=False)
+soubor.add_command(label="Otevřít…", accelerator="Ctrl+O", command=otevri)
+soubor.add_separator()
+soubor.add_command(label="Konec", command=okno.destroy)
+menu.add_cascade(label="Soubor", menu=soubor)
+okno.config(menu=menu)
+okno.bind("<Control-o>", lambda e: otevri())
+```
+# Dialogy
+- `messagebox.showinfo / showwarning / showerror(titulek, text)`
+- `messagebox.askyesno("Smazat?", "Opravdu?")` → True/False
+- `filedialog.askopenfilename(filetypes=[("CSV", "*.csv"), ("Vše", "*.*")])` → cesta nebo ""
+- `filedialog.asksaveasfilename(defaultextension=".txt")`
+- `colorchooser.askcolor()`, `simpledialog.askstring("Jméno", "Zadej jméno:")`
+
+=== TEORIE Dlouhé operace: okno nesmí zamrznout
+Handler běží ve **stejném vlákně** jako smyčka událostí. Když trvá 5 sekund (stahování, velký soubor), okno 5 sekund nereaguje a Windows napíše "Neodpovídá".
+# Řešení 1: after – rozdělit práci na kousky
+`okno.after(100, funkce)` zavolá funkci za 100 ms. Hodí se na hodiny, animace, průběžné kontroly.
+# Řešení 2: vlákno + fronta
+```
+import threading, queue
+fronta = queue.Queue()
+
+def prace():                         # běží ve vedlejším vlákně – NESMÍ sahat na widgety!
+    data = stahni_velky_soubor()
+    fronta.put(data)
+
+def kontroluj():
+    try:
+        data = fronta.get_nowait()
+        stav.config(text=f"Hotovo: {len(data)} B")     # widgety jen z hlavního vlákna
+    except queue.Empty:
+        okno.after(100, kontroluj)
+
+threading.Thread(target=prace, daemon=True).start()
+kontroluj()
+```
+! tkinter **není thread-safe**: widgety měň jen z hlavního vlákna. Vedlejší vlákno výsledek pošle frontou.
+
+=== UKAZKA Model bez okna – dá se otestovat
+```
+class SeznamUkolu:
+    def __init__(self):
+        self.ukoly = []
+    def pridej(self, text):
+        text = text.strip()
+        if not text:
+            raise ValueError("Úkol nesmí být prázdný.")   #> Pravidlo hlídá MODEL, ne okno. Platí pak všude.
+        self.ukoly.append({"text": text, "hotovo": False})
+    def splnit(self, index):
+        self.ukoly[index]["hotovo"] = True
+    @property
+    def zbyva(self):
+        return sum(1 for u in self.ukoly if not u["hotovo"])
+
+s = SeznamUkolu()                    #> Žádné okno, žádný tkinter – jen logika.
+s.pridej("  nakoupit ")
+s.pridej("uklidit")
+s.splnit(0)
+try:
+    s.pridej("   ")                  #> Okno by tu ukázalo messagebox; test jen zkontroluje výjimku.
+except ValueError as ex:
+    print("Chyba:", ex)
+print(s.zbyva, s.ukoly)
+```
+
+=== TIP Visual Studio: projekt s více soubory
+- Okno a model dej do samostatných souborů: pravým na složku → Add → New Item → Python Class / Empty Python File.
+- `from .model import SeznamUkolu` (relativní import uvnitř balíčku) – složka musí mít `__init__.py`.
+- Hotové GUI ukázky z výuky jsou ve složce `gui`: `g06_spravce_ukolu.py` ukazuje ukládání do JSON, `g07_prohlizec_dat.py` Treeview, filtr, vlákno a export.
+
+=== KVIZ Kvíz: pokročilé GUI
+? Proč psát logiku aplikace mimo třídu okna?
+- tkinter to vyžaduje
++ dá se testovat a použít znovu bez okna
+- je to rychlejší
+- okno pak nepotřebuje mainloop
+! Model bez GUI otestuješ pytestem a použiješ i v konzoli nebo na webu.
+
+? Handler tlačítka stahuje 10 sekund data. Co se stane?
+- nic, tkinter to zvládne
++ okno na 10 sekund zamrzne
+- tkinter stahování přeruší
+- spadne to na výjimce
+! Handler blokuje smyčku událostí. Řeš vláknem + frontou nebo async.
+
+? Smí vedlejší vlákno měnit text Labelu?
+- ano, vždy
++ ne, widgety se mění jen z hlavního vlákna; výsledek pošli frontou
+- ano, pokud použije global
+- jen přes print
+! tkinter není thread-safe – může to náhodně padat.
+
+? Co vrátí `filedialog.askopenfilename()`, když uživatel dá Storno?
+- None
++ prázdný text ""
+- vyhodí výjimku
+- cestu k poslednímu souboru
+! Proto vždy: `if not cesta: return`.
+
+? K čemu slouží `okno.after(1000, f)`?
++ zavolá f za 1 sekundu, bez blokování okna
+- počká 1 sekundu a okno mezitím zamrzne
+- zavře okno po 1 sekundě
+- spustí f v novém vlákně
+! Na hodiny, animace a průběžné kontroly fronty.
+
+=== CVICENI Mini-projekt: Prohlížeč CSV
+Napiš okno, které přes **Soubor → Otevřít** načte libovolné CSV (oddělovač ; ) do Treeview, umí **filtrovat** podle textu, **řadit** kliknutím na záhlaví a **exportovat** vyfiltrované řádky do nového CSV. Načítání dej do vlákna, ať okno nezamrzne.
+Inspirace: `gui/g07_prohlizec_dat.py`.

@@ -1,0 +1,192 @@
+@nazev Třídy a objekty
+@popis Objektově orientované programování: class, __init__, self, atributy a metody, @property, dědičnost, abstraktní třídy, dataclass.
+@uroven Pokročilé základy
+
+=== TEORIE Proč třídy
+Zatím jsme měli **data** (proměnné, slovníky) a **funkce** zvlášť. **Třída** je spojí dohromady: popisuje, jaká data věc má a co s nimi umí dělat.
+- **Třída** = plán, šablona ("bankovní účet")
+- **Objekt** (instance) = konkrétní věc podle plánu ("účet Jana se 100 Kč")
+```
+class Pes:
+    def __init__(self, jmeno, vek):     # konstruktor – volá se při vytvoření
+        self.jmeno = jmeno              # atribut objektu
+        self.vek = vek
+
+    def zastekej(self):                 # metoda
+        return f"{self.jmeno}: Haf!"
+
+rex = Pes("Rex", 3)                     # vytvoření objektu
+print(rex.zastekej())                   # Rex: Haf!
+```
+- `self` = "tenhle konkrétní objekt". Python ho do metody předá sám, ty ho píšeš jen v definici.
+- `__init__` nastaví počáteční stav. Jména s dvěma podtržítky jsou **speciální metody** (dunder).
+
+=== UKAZKA Objekt krok za krokem
+```
+class Pocitadlo:
+    def __init__(self, start=0):
+        self.hodnota = start        #> `self` je nově vznikající objekt. Uložíme do něj atribut `hodnota`.
+
+    def pricti(self, kolik=1):
+        self.hodnota += kolik       #> Metoda mění stav SVÉHO objektu přes `self`.
+
+a = Pocitadlo()                     #> Vznikne první objekt – zavolá se `__init__`.
+b = Pocitadlo(10)                   #> Druhý objekt má vlastní, nezávislou `hodnota`.
+a.pricti()
+a.pricti(5)
+b.pricti()
+print(a.hodnota, b.hodnota)         #> 6 a 11 – každý objekt si pamatuje svůj stav.
+```
+
+=== TEORIE Zapouzdření a @property
+Objekt by měl hlídat, aby se nedostal do nesmyslného stavu (záporný věk, zůstatek změněný bez záznamu…).
+- Python nemá `private` jako C#. Konvence: atribut začínající `_` je **interní** – "zvenku nesahat".
+- `@property` udělá z metody "atribut jen pro čtení". S `@x.setter` můžeš hlídat zápis.
+```
+class Ucet:
+    def __init__(self, majitel):
+        self._zustatek = 0
+
+    @property
+    def zustatek(self):                 # čte se jako u.zustatek (bez závorek)
+        return self._zustatek
+
+    def vloz(self, castka):
+        if castka <= 0:
+            raise ValueError("Kladná částka!")
+        self._zustatek += castka
+```
+`u.zustatek = 1000` teď vyhodí `AttributeError` – zůstatek se dá měnit jen přes `vloz`.
+
+# __str__ a __repr__
+- `__str__` – hezký text pro uživatele (`print(objekt)`)
+- `__repr__` – text pro programátora (debugger, Interactive Window). Ideálně vypadá jako kód, který objekt vytvoří: `Ucet('Jan')`.
+
+=== TEORIE Dědičnost a polymorfismus
+Třída může **dědit** z jiné: převezme její atributy a metody a může je **přepsat** nebo doplnit.
+```
+class Zvire:
+    def __init__(self, jmeno):
+        self.jmeno = jmeno
+    def zvuk(self):
+        return "..."
+    def predstav_se(self):
+        return f"{self.jmeno} dělá {self.zvuk()}"
+
+class Kocka(Zvire):                 # Kocka JE Zvire
+    def zvuk(self):                 # přepsání (override)
+        return "mňau"
+
+class Pes(Zvire):
+    def __init__(self, jmeno, plemeno):
+        super().__init__(jmeno)     # zavolá __init__ předka
+        self.plemeno = plemeno
+    def zvuk(self):
+        return "haf"
+```
+**Polymorfismus**: `for z in [Kocka("Mína"), Pes("Rex", "jezevčík")]: print(z.predstav_se())` – každé zvíře se ozve po svém, i když kód volá pořád stejnou metodu.
+
+# Abstraktní třída
+Když předek sám nedává smysl (co je obsah obecného "tvaru"?), označ ho jako **abstraktní**:
+```
+from abc import ABC, abstractmethod
+class Tvar(ABC):
+    @abstractmethod
+    def obsah(self): ...
+```
+`Tvar()` pak nejde vytvořit a každý potomek **musí** `obsah` napsat.
+
+! Dědičnost nepřeháněj. Ptej se "**je to** druh…?" (kočka je zvíře ✔). Když platí spíš "**má**…" (auto má motor), použij atribut, ne dědičnost.
+
+=== TEORIE dataclass – třída na data jedním řádkem
+Pro třídy, které hlavně nesou data, napíše Python `__init__`, `__repr__` i `__eq__` za tebe:
+```
+from dataclasses import dataclass
+
+@dataclass
+class Produkt:
+    nazev: str
+    cena: float
+    skladem: int = 0
+
+p = Produkt("Mléko", 24.9)
+print(p)                     # Produkt(nazev='Mléko', cena=24.9, skladem=0)
+p == Produkt("Mléko", 24.9)  # True – porovnává se obsah
+```
+`@dataclass(frozen=True)` = objekt se po vytvoření nedá změnit (jako `record` v C#).
+
+=== UKAZKA Dědičnost v akci
+```
+class Tvar:
+    def obsah(self):
+        return 0
+    def popis(self):
+        return f"{type(self).__name__}: {self.obsah():.1f}"   #> `self.obsah()` zavolá verzi PODLE SKUTEČNÉHO typu objektu.
+
+class Ctverec(Tvar):
+    def __init__(self, a):
+        self.a = a
+    def obsah(self):
+        return self.a ** 2
+
+class Kruh(Tvar):
+    def __init__(self, r):
+        self.r = r
+    def obsah(self):
+        return 3.14159 * self.r ** 2
+
+for t in [Ctverec(2), Kruh(1)]:     #> Polymorfismus: stejné volání, různé chování.
+    print(t.popis())
+```
+
+=== TIP Visual Studio: práce s třídami
+- **Class View** (Ctrl+Shift+C) – přehled tříd a metod v projektu.
+- V Locals rozbal objekt šipkou → vidíš jeho atributy. Díky `__repr__` vidíš rovnou čitelný popis.
+- `F12` na metodě skočí na definici, `Ctrl+F12` na implementace.
+- Přejmenování třídy nebo metody všude najednou: `Ctrl+R, Ctrl+R`.
+
+=== KVIZ Kvíz: třídy
+? Co je `self` v metodě?
+- název třídy
++ konkrétní objekt, na kterém byla metoda zavolána
+- globální proměnná
+- klíčové slovo pro dědičnost
+! `a.pricti()` je ve skutečnosti `Pocitadlo.pricti(a)` – `self` je `a`.
+
+? Kdy se zavolá `__init__`?
++ při vytváření objektu, např. `Pes("Rex")`
+- při každém volání metody
+- při mazání objektu
+- jen jednou za běh programu
+! `__init__` je konstruktor – nastaví počáteční stav nového objektu.
+
+? Co znamená podtržítko na začátku `self._zustatek`?
+- Python atribut zamkne
++ konvence "interní, zvenku nesahat"
+- atribut je statický
+- chyba v názvu
+! Python to nevynucuje – je to dohoda mezi programátory. Zvenku se přistupuje přes property nebo metody.
+
+? Které tvrzení o dědičnosti je správné?
+- Potomek nemůže přepsat metodu předka.
++ Potomek může přepsat metodu předka a přes super() zavolat původní verzi.
+- Každá třída musí z něčeho dědit ručně.
+- Dědičnost se používá, když objekt "má" jiný objekt.
+! "Je to" → dědičnost, "má to" → atribut (kompozice).
+
+? Co za tebe napíše @dataclass?
+- metody pro ukládání do souboru
++ __init__, __repr__ a __eq__ podle uvedených atributů
+- dědičnost z ABC
+- validaci hodnot
+! Validaci si musíš napsat sám (třeba v __post_init__).
+
+=== CVICENI Třídy a objekty
+@soubor cviceni/cv09.py
+@kontrola 9
+Doplň třídu `Ucet` a tvary. Testy kontrolují i to, že `zustatek` nejde zvenku přepsat – použij `@property` bez setteru.
+- Vyzkoušej si objekty v Interactive Window: `from cviceni.cv09 import *` a pak `u = Ucet("Jan")`.
+
+=== CVICENI Mini-projekt: Evidence výdajů
+Program, který eviduje výdaje (`@dataclass Vydaj: datum, kategorie, popis, castka`). Třída `Evidence` umí přidat výdaj, spočítat součet a součet podle kategorií. Uložíme ho do souboru v lekci 11.
+Vzor: menu → 6) Projekty → 6.

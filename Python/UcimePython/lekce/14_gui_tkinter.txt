@@ -1,0 +1,146 @@
+@nazev Okenní aplikace (GUI) s tkinterem
+@popis První okno: widgety, rozmístění pack/grid, události a obsluha tlačítek. A jak je to s designerem ve Visual Studiu.
+@uroven Praxe
+
+=== TEORIE GUI v Pythonu – jaké jsou možnosti
+Python nemá jednu "oficiální" okenní technologii jako C# s WinForms. Nejčastější volby:
+- **tkinter** – součást Pythonu, nic se neinstaluje. Jednoduchý, na menší nástroje ideální. **Tímhle začneme.**
+- **PySide6 / PyQt6** (Qt) – profesionální vzhled, obrovské možnosti, vizuální návrhář **Qt Designer** (`pyside6-designer`) – obdoba designeru z Visual Studia.
+- **customtkinter** – tkinter s moderním vzhledem
+- webové GUI (Flask/FastAPI + HTML), **Flet**, **NiceGUI**
+
+! Visual Studio **nemá** pro Python vizuální designer formulářů (to umí jen pro C#/WinForms). Okna v tkinteru se píšou kódem. Pokud chceš "klikací" návrh, použij Qt Designer: navrhneš okno, uložíš `.ui` soubor a v Pythonu ho načteš. Princip (komponenty, vlastnosti, události) je stejný jako ve WinForms.
+
+=== TEORIE První okno
+```
+import tkinter as tk
+from tkinter import ttk                 # ttk = hezčí, moderní varianty widgetů
+
+okno = tk.Tk()
+okno.title("Pozdrav")
+okno.geometry("300x150")
+
+ttk.Label(okno, text="Jak se jmenuješ?").pack(pady=5)
+pole = ttk.Entry(okno)
+pole.pack()
+vysledek = ttk.Label(okno, text="")
+vysledek.pack(pady=5)
+
+def pozdrav():                          # obsluha události (event handler)
+    vysledek.config(text=f"Ahoj, {pole.get()}!")
+
+ttk.Button(okno, text="Pozdravit", command=pozdrav).pack()
+okno.mainloop()                         # smyčka událostí – čeká na kliky
+```
+# Jak GUI funguje
+- Program **nejde shora dolů** jako konzole. Postaví okno a v `mainloop()` **čeká na události** (klik, klávesa…).
+- Na událost zareaguje tvoje funkce (handler). Pak se vrátí do čekání.
+- Proto handler **nesmí dlouho trvat** – dokud běží, okno "zamrzne". (Řešení v příští lekci.)
+
+=== TEORIE Komponenty (widgety) – která co dělá
+| widget                 | k čemu                                    | WinForms obdoba
+| Label                  | text, obrázek                             | Label
+| Entry                  | jednořádkový vstup                        | TextBox
+| Text                   | víceřádkový text                          | TextBox Multiline
+| Button                 | tlačítko                                  | Button
+| Checkbutton            | zaškrtávátko                              | CheckBox
+| Radiobutton            | jedna z možností                          | RadioButton
+| ttk.Combobox           | rozbalovací výběr                         | ComboBox
+| Listbox                | seznam položek                            | ListBox
+| ttk.Treeview           | tabulka / strom                           | DataGridView / TreeView
+| Spinbox, Scale         | číslo / posuvník                          | NumericUpDown / TrackBar
+| Frame, LabelFrame      | skupina komponent                         | Panel / GroupBox
+| ttk.Notebook           | záložky                                   | TabControl
+| Menu                   | menu okna                                 | MenuStrip
+| Canvas                 | kreslení, grafy, hry                      | Panel + Paint
+| messagebox, filedialog | dialogová okna                            | MessageBox, OpenFileDialog
+
+=== TEORIE Rozmístění: pack a grid
+- **pack** – skládá komponenty pod sebe / vedle sebe: `pack(side="left", fill="x", padx=5)`
+- **grid** – mřížka řádků a sloupců, ideální na **formuláře**:
+```
+ttk.Label(okno, text="Jméno:").grid(row=0, column=0, sticky="w", padx=5, pady=2)
+ttk.Entry(okno).grid(row=0, column=1, sticky="ew")
+ttk.Label(okno, text="Věk:").grid(row=1, column=0, sticky="w", padx=5, pady=2)
+ttk.Spinbox(okno, from_=0, to=120).grid(row=1, column=1, sticky="ew")
+okno.columnconfigure(1, weight=1)     # 2. sloupec se roztahuje s oknem
+```
+- `sticky` = ke které straně buňky se přilepit (n, s, e, w – světové strany)
+! V jednom kontejneru (okně, Frame) **nemíchej** pack a grid – program zamrzne. Různé Frame můžou mít různý způsob.
+
+# Proměnné tkinteru
+`tk.StringVar()`, `tk.IntVar()`, `tk.BooleanVar()` – propojíš je s widgetem (`textvariable=`) a když změníš proměnnou, změní se i widget (a naopak). Obdoba data bindingu.
+
+=== UKAZKA Kalkulačka – co se děje po kliknutí
+```
+import tkinter as tk
+okno = tk.Tk()
+a = tk.Entry(okno); a.grid(row=0, column=0)
+b = tk.Entry(okno); b.grid(row=0, column=1)
+vysledek = tk.Label(okno, text="?"); vysledek.grid(row=1, column=0, columnspan=2)
+def secti():
+    try:
+        soucet = float(a.get()) + float(b.get())
+        vysledek.config(text=f"= {soucet}")
+    except ValueError:
+        vysledek.config(text="Zadej čísla!", fg="red")
+tk.Button(okno, text="+", command=secti).grid(row=0, column=2)
+okno.mainloop()
+```
+> 2 | | | `tk.Tk()` vytvoří hlavní okno. Zatím ho není vidět.
+> 3 | | | Dvě vstupní pole vedle sebe – `grid` je dá do řádku 0, sloupců 0 a 1. (Středník umožní dva příkazy na řádku, normálně se nepoužívá.)
+> 5 | | | Popisek pro výsledek přes dva sloupce (`columnspan=2`).
+> 6 | | | `def secti()` jen DEFINUJE obsluhu události. Teď se nic nepočítá.
+> 12 | | | `command=secti` – POZOR, bez závorek! Předáváme funkci, ne její výsledek. Tlačítko si ji zavolá při kliknutí.
+> 13 | | | `mainloop()` – okno se ukáže a program čeká na události. Řádky pod ním se provedou až po zavření okna.
+> 8 | a.get()="2"; b.get()="3" | | **Uživatel klikl na +.** tkinter zavolal `secti()`. `get()` vrací TEXT – převedeme na float.
+> 9 | soucet=5.0 | | Změníme text popisku – okno se hned překreslí. Pak se vrátíme do `mainloop` a čekáme na další klik.
+> 11 | a.get()="ahoj" | | Kdyby uživatel napsal text, `float` vyhodí ValueError a ukážeme chybovou hlášku červeně. Okno nespadne.
+
+=== TIP Visual Studio: spouštění GUI a ladění
+- GUI aplikace z této výuky: hlavní menu → 7, nebo v Solution Exploreru pravým na `gui/__main__.py` → **Set as Startup File** → F5.
+- Breakpoint do handleru (`def secti():`) funguje normálně – debugger se zastaví po kliknutí.
+- Pokud chceš okno bez černé konzole, ulož skript s příponou `.pyw` (spouští ho `pythonw.exe`).
+
+=== KVIZ Kvíz: GUI základy
+? Co dělá `okno.mainloop()`?
+- zavře okno
++ zobrazí okno a čeká na události (kliky, klávesy)
+- překreslí okno jednou
+- spustí všechny handlery
+! Je to smyčka událostí. Kód za ní se provede až po zavření okna.
+
+? Proč je `command=secti()` (se závorkami) chyba?
++ funkce se zavolá hned při vytváření tlačítka a tlačítku se předá její výsledek (None)
+- závorky jsou povinné
+- Python to nedovolí přeložit
+- tlačítko pak nejde zmáčknout dvakrát
+! Předáváš funkci samotnou: command=secti.
+
+? Která komponenta se hodí na tabulku s více sloupci?
+- Listbox
+- Text
++ ttk.Treeview
+- Canvas
+! Treeview umí sloupce, záhlaví, řazení i stromovou strukturu.
+
+? Co se stane, když v jednom Frame použiješ pack i grid?
+- nic, funguje to
+- vyhodí se výjimka hned při spuštění
++ okno zamrzne, protože se správci rozmístění přetahují
+- grid má přednost
+! Jeden kontejner = jeden správce rozmístění.
+
+? Má Visual Studio vizuální návrhář oken pro tkinter?
+- ano, stejný jako pro WinForms
++ ne; okna v tkinteru se píšou kódem, vizuální návrh umí např. Qt Designer pro PySide6
+- ano, ale jen v placené verzi
+- ano, přes Toolbox
+! Pro C# WinForms designer ve VS je, pro Python ne.
+
+=== CVICENI Mini-projekt: Převodník měn v okně
+Otevři `gui/g03_prevodnik.py` (je funkční) a uprav ho:
+- přidej další měnu do Comboboxu
+- přidej tlačítko "Prohodit" (měny ← →)
+- převod ať se počítá **automaticky při psaní** (nápověda: `StringVar` + `trace_add("write", ...)`)
+Pak si napiš vlastní okno **BMI kalkulačka**: výška, váha, tlačítko, výsledek barevně (podváha / norma / nadváha).

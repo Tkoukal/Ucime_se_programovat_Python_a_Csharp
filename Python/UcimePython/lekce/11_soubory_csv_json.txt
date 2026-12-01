@@ -1,0 +1,141 @@
+@nazev Soubory, CSV a JSON
+@popis Čtení a zápis textových souborů, with, kódování, modul csv (i s českou desetinnou čárkou), json a ukládání vlastních dat.
+@uroven Praxe
+
+=== TEORIE Čtení a zápis souboru
+```
+with open("poznamky.txt", "w", encoding="utf-8") as f:   # "w" = zapsat (přepíše!)
+    f.write("První řádek\n")
+    f.write("Druhý řádek\n")
+
+with open("poznamky.txt", encoding="utf-8") as f:        # výchozí režim "r" = číst
+    for radek in f:                                     # čte postupně, řádek po řádku
+        print(radek.rstrip("\n"))
+```
+- `with` soubor **automaticky zavře**, i když nastane chyba. Vždycky používej `with`.
+- Režimy: `"r"` číst, `"w"` zapsat (smaže starý obsah), `"a"` připsat na konec, `"x"` vytvořit nový (chyba, když existuje), `"b"` binárně (`"rb"`).
+- `f.read()` – celý soubor jako jeden text, `f.readlines()` – seznam řádků (i s `\n`), `f.read().splitlines()` – seznam bez `\n`.
+
+! **Vždycky uváděj `encoding="utf-8"`.** Na Windows je bez něj výchozí kódování jiné (cp1250) a čeština se rozbije, nebo to spadne na `UnicodeDecodeError`.
+
+# Cesty
+- Relativní cesta (`"data/x.csv"`) se počítá od **pracovní složky**, ne od složky skriptu! Ve VS je to nastavitelné (Properties → Working Directory).
+- Spolehlivě: `Path(__file__).parent / "data" / "x.csv"` (modul `pathlib`, víc v lekci 13).
+
+=== UKAZKA Zápis a čtení (v paměti)
+```
+import io
+f = io.StringIO()                       #> StringIO = "soubor v paměti". Chová se stejně jako otevřený soubor.
+f.write("jablko;12\n")
+f.write("hruška;7\n")
+obsah = f.getvalue()                    #> Celý zapsaný text.
+radky = obsah.splitlines()              #> Rozdělení na řádky – bez znaků konce řádku.
+for radek in radky:
+    nazev, pocet = radek.split(";")     #> Rozbalení dvou částí do dvou proměnných.
+    print(f"{nazev}: {int(pocet)} ks")
+```
+
+=== TEORIE CSV – tabulka v textu
+CSV (Comma-Separated Values) je tabulka: jeden řádek = jeden záznam, sloupce oddělené čárkou. Český Excel ale používá **středník** a **desetinnou čárku**:
+```
+Nazev;Kategorie;Cena;Skladem
+Jablko;Ovoce;4,90;120
+```
+Nepiš vlastní `split(";")` – nezvládne hodnoty v uvozovkách, které obsahují středník. Použij modul **csv**:
+```
+import csv
+with open("produkty.csv", encoding="utf-8", newline="") as f:
+    reader = csv.reader(f, delimiter=";")
+    hlavicka = next(reader)                # první řádek
+    for nazev, kategorie, cena, skladem in reader:
+        cena = float(cena.replace(",", "."))   # "4,90" → 4.9
+```
+- `csv.DictReader` – každý řádek jako slovník podle hlavičky: `radek["Cena"]`
+- `csv.writer(f, delimiter=";").writerow([...])` – zápis
+- `newline=""` při otevírání CSV je povinné (jinak se na Windows objeví prázdné řádky)
+- Pro Excel s diakritikou: `encoding="utf-8-sig"` (přidá značku BOM, podle které Excel pozná UTF-8)
+
+# Chybná data
+Reálná CSV bývají rozbitá: chybějící sloupec, text místo čísla. Načítej **v try** po řádcích, chybné řádky zapisuj do logu a pokračuj – kvůli jednomu řádku nemá spadnout celý import.
+
+=== UKAZKA CSV s českými čísly
+```
+import csv, io
+data = "Nazev;Cena\nChléb;42,00\nRohlík;3,50\nMáslo;neznámá\n"
+reader = csv.reader(io.StringIO(data), delimiter=";")   #> Místo souboru čteme text – princip je stejný.
+next(reader)                                    #> Přeskočíme hlavičku.
+celkem = 0
+for nazev, cena in reader:                      #> Každý řádek je seznam sloupců.
+    try:
+        celkem += float(cena.replace(",", "."))   #> Česká čárka → tečka, pak float.
+    except ValueError:
+        print(f"Chybná cena u '{nazev}': {cena}")   #> Chybný řádek ohlásíme a jedeme dál.
+print(f"Celkem: {celkem:.2f}")
+```
+
+=== TEORIE JSON
+JSON je textový formát pro strukturovaná data – používají ho webová API, konfigurace a skvěle se hodí na ukládání stavu aplikace (tahle aplikace tak ukládá tvůj postup).
+```
+import json
+data = {"jmeno": "Eva", "vek": 30, "koníčky": ["čtení", "kolo"]}
+text = json.dumps(data, ensure_ascii=False, indent=2)   # Python → text
+zpet = json.loads(text)                                  # text → Python
+
+with open("nastaveni.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)     # rovnou do souboru
+with open("nastaveni.json", encoding="utf-8") as f:
+    data = json.load(f)
+```
+- JSON umí: slovník (objekt), seznam, text, číslo, true/false, null. **Neumí** datum ani vlastní třídy – ty převeď (`dataclasses.asdict(obj)`, `datum.isoformat()`).
+- `ensure_ascii=False` – čeština zůstane čitelná (jinak `č`)
+
+=== TIP Visual Studio: soubory s daty v projektu
+- Datové soubory (CSV, JSON, XML) přidej do projektu: pravým na složku → Add → Existing Item. Otevřou se rovnou ve VS.
+- VS umí JSON zformátovat (`Ctrl+K, Ctrl+D`) a hlídá jeho syntaxi.
+- Pracovní složku nastavíš: pravým na projekt → Properties → General → **Working Directory**. U nás to řeší `spolecne.data_cesta()`.
+
+=== KVIZ Kvíz: soubory
+? Proč otevírat soubor přes `with`?
+- je rychlejší
++ soubor se zavře automaticky, i když nastane výjimka
+- bez with nejde soubor číst
+- with přidá kódování
+! Neuzavřený soubor může zůstat zamčený nebo nedopsaný.
+
+? Co udělá `open("data.txt", "w")`, když soubor už existuje?
+- připíše na konec
++ smaže starý obsah a začne psát od začátku
+- vyhodí chybu
+- otevře ho jen pro čtení
+! Na připisování je režim "a" (append).
+
+? Na Windows se ti při čtení českého textu objevují nesmyslné znaky. Co chybí?
+- newline=""
++ encoding="utf-8"
+- mode="rb"
+- json.load
+! Bez encoding Python na Windows použije cp1250 a UTF-8 soubor přečte špatně.
+
+? Jak převedeš text "4,90" na číslo?
+- float("4,90")
+- int("4,90")
++ float("4,90".replace(",", "."))
+- "4,90".to_float()
+! Python čísla zapisuje s tečkou; float("4,90") vyhodí ValueError.
+
+? Co vrátí `json.loads('{"a": [1, 2]}')`?
+- text
++ slovník {"a": [1, 2]}
+- seznam [1, 2]
+- objekt JSON
+! loads = load String: z textu JSON vytvoří Python objekty.
+
+=== CVICENI Soubory, CSV a JSON
+@soubor cviceni/cv11.py
+@kontrola 11
+Doplň funkce. Ukázková data najdeš ve složce `data` (`produkty.csv`, `produkty_chybne.csv`). Otevři si je ve VS a podívej se, co je v nich špatně.
+- `uloz_csv` musí uložit cenu s čárkou ("129,50"), aby `nacti_csv` dokázal soubor přečíst zpět.
+
+=== CVICENI Mini-projekt: Evidence výdajů se soubory
+Rozšiř evidenci výdajů: při startu načti `vydaje.csv`, při ukončení ulož. Přidej export souhrnu do JSON.
+Vzor: menu → 6) Projekty → 6 (načítá `data/vydaje.csv`).

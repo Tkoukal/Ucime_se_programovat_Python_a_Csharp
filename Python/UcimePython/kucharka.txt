@@ -1,0 +1,425 @@
+## Přečíst celý textový soubor
+@klice soubor text načíst číst txt file read
+```
+from pathlib import Path
+text = Path(cesta).read_text(encoding="utf-8")
+radky = Path(cesta).read_text(encoding="utf-8").splitlines()
+with open(cesta, encoding="utf-8") as f:      # velké soubory – po řádcích
+    for radek in f:
+        print(radek.rstrip("\n"))
+```
+Vždycky `encoding="utf-8"`. Lekce 11.
+
+## Zapsat nebo připsat do textového souboru
+@klice soubor zapsat uložit write append log
+```
+Path(cesta).write_text(text, encoding="utf-8")         # přepíše
+with open(cesta, "a", encoding="utf-8") as f:          # "a" = připsat na konec
+    f.write("řádek\n")
+```
+
+## Načíst CSV soubor (český Excel – středník, desetinná čárka)
+@klice csv excel tabulka načíst středník import
+```
+import csv
+with open(cesta, encoding="utf-8-sig", newline="") as f:   # -sig zvládne i BOM z Excelu
+    for radek in csv.DictReader(f, delimiter=";"):
+        nazev = radek["Nazev"]
+        cena = float(radek["Cena"].replace(",", "."))
+```
+Na velká data a analýzu: balíček **pandas** – `pd.read_csv(cesta, sep=";", decimal=",")`. Lekce 11.
+
+## Uložit seznam do CSV
+@klice csv export uložit zapsat excel
+```
+import csv
+with open(cesta, "w", encoding="utf-8-sig", newline="") as f:   # utf-8-sig → Excel pozná češtinu
+    w = csv.writer(f, delimiter=";")
+    w.writerow(["Nazev", "Cena"])
+    for p in produkty:
+        w.writerow([p.nazev, f"{p.cena:.2f}".replace(".", ",")])
+```
+
+## Přečíst XML soubor
+@klice xml načíst číst element atribut elementtree
+```
+import xml.etree.ElementTree as ET
+koren = ET.parse(cesta).getroot()
+for kniha in koren.iter("kniha"):
+    print(kniha.findtext("nazev"), int(kniha.get("rok")))
+```
+Lekce 12.
+
+## Vytvořit a uložit XML
+@klice xml vytvořit uložit zapsat export
+```
+koren = ET.Element("knihovna")
+k = ET.SubElement(koren, "kniha", rok="1924")
+ET.SubElement(k, "nazev").text = "Krakatit"
+strom = ET.ElementTree(koren)
+ET.indent(strom)
+strom.write(cesta, encoding="utf-8", xml_declaration=True)
+```
+
+## Převést objekt na JSON a zpět
+@klice json uložit načíst serializace nastavení dataclass
+```
+import json
+from dataclasses import asdict
+text = json.dumps(asdict(produkt), ensure_ascii=False, indent=2)
+produkt = Produkt(**json.loads(text))
+with open("data.json", "w", encoding="utf-8") as f:
+    json.dump(seznam_slovniku, f, ensure_ascii=False, indent=2)
+```
+Datum: `datum.isoformat()` a zpět `date.fromisoformat(text)`.
+
+## Kde jsou Plocha, Dokumenty, AppData, Temp
+@klice složka plocha dokumenty appdata temp domov cesta
+```
+from pathlib import Path
+import os, tempfile
+Path.home()                              # C:\Users\Jmeno
+Path.home() / "Desktop"                  # Plocha (pozor, OneDrive ji může přesunout)
+Path.home() / "Documents"
+Path(os.environ["APPDATA"])              # nastavení aplikací
+Path(tempfile.gettempdir())              # dočasné soubory
+Path(__file__).resolve().parent          # složka tohoto skriptu
+```
+
+## Složit cestu, zjistit příponu nebo název souboru
+@klice cesta přípona název soubor složka pathlib
+```
+p = Path("C:/Fotky") / "dovolena.jpg"
+p.name, p.stem, p.suffix, p.parent        # 'dovolena.jpg', 'dovolena', '.jpg', C:/Fotky
+p.with_suffix(".png")                     # změna přípony
+p.exists(), p.is_file(), p.is_dir()
+```
+Lekce 13.
+
+## Vypsat soubory ve složce (i v podsložkách)
+@klice soubory složka vypsat hledat glob rekurzivně
+```
+for p in Path(slozka).glob("*.txt"):      # jen tahle složka
+    print(p.name)
+for p in Path(slozka).rglob("*.py"):      # i podsložky
+    print(p, p.stat().st_size)
+```
+
+## Vytvořit, kopírovat, přesunout, smazat soubor nebo složku
+@klice kopírovat přesunout smazat vytvořit složka shutil
+```
+import shutil
+Path(slozka).mkdir(parents=True, exist_ok=True)
+shutil.copy2(zdroj, cil)                  # soubor
+shutil.copytree(zdroj_slozka, cil_slozka) # celá složka
+shutil.move(zdroj, cil)
+Path(soubor).unlink(missing_ok=True)      # smazat soubor
+shutil.rmtree(slozka)                     # smazat složku – BEZ koše!
+```
+
+## Sledovat změny ve složce
+@klice sledovat změna složka watcher nový soubor
+Balíček **watchdog** (`pip install watchdog`):
+```
+from watchdog.observers import Observer
+from watchdog.events import FileSystemEventHandler
+class Hlidac(FileSystemEventHandler):
+    def on_created(self, e): print("Nový:", e.src_path)
+o = Observer(); o.schedule(Hlidac(), slozka, recursive=False); o.start()
+```
+
+## Zjistit disky a volné místo
+@klice disk místo volné velikost
+```
+import shutil, string, os
+for pismeno in string.ascii_uppercase:
+    disk = f"{pismeno}:\\"
+    if os.path.exists(disk):
+        c, pouzito, volno = shutil.disk_usage(disk)
+        print(disk, f"{volno / 1e9:.1f} GB volno z {c / 1e9:.1f} GB")
+```
+
+## Spustit program, otevřít soubor nebo web
+@klice spustit program otevřít soubor web prohlížeč startfile
+```
+import os, subprocess, webbrowser
+os.startfile("report.pdf")                     # výchozím programem (Windows)
+subprocess.Popen(["notepad.exe", "poznamky.txt"])
+webbrowser.open("https://docs.python.org/3/")
+os.startfile(slozka)                           # otevře složku v Průzkumníkovi
+```
+
+## Spustit příkaz a přečíst jeho výstup
+@klice příkaz cmd výstup subprocess ipconfig powershell
+```
+import subprocess
+v = subprocess.run(["ipconfig", "/all"], capture_output=True, text=True, encoding="cp852")
+print(v.returncode, v.stdout)
+v = subprocess.run(["powershell", "-Command", "Get-Date"], capture_output=True, text=True)
+```
+Seznam argumentů, ne jeden text; `shell=True` jen výjimečně. Lekce 13.
+
+## Informace o počítači a uživateli
+@klice počítač uživatel systém windows verze platform
+```
+import platform, os, getpass, sys
+platform.node(), platform.system(), platform.release(), platform.version()
+getpass.getuser(), os.cpu_count(), sys.version
+```
+
+## Číst z registru Windows
+@klice registr registry winreg windows
+```
+import winreg
+with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders") as k:
+    plocha, _ = winreg.QueryValueEx(k, "Desktop")
+```
+
+## Pracovat s datem a časem
+@klice datum čas den měsíc rozdíl formát datetime
+```
+from datetime import date, datetime, timedelta
+dnes = date.today(); ted = datetime.now()
+za_mesic = dnes + timedelta(days=30)
+(date(2026, 12, 24) - dnes).days
+f"{ted:%d.%m.%Y %H:%M}"
+datetime.strptime("24.12.2026", "%d.%m.%Y")
+dnes.weekday()            # 0 = pondělí
+```
+
+## Změřit, jak dlouho něco trvá
+@klice čas měření rychlost výkon stopky
+```
+import time
+start = time.perf_counter()
+udelej_neco()
+print(f"Trvalo {time.perf_counter() - start:.3f} s")
+```
+Na malé kousky kódu: modul `timeit`. Na hledání pomalých míst: `python -m cProfile -s cumtime main.py`.
+
+## Náhodné číslo, náhodný prvek, zamíchat
+@klice náhoda random číslo zamíchat výběr heslo
+```
+import random, secrets
+random.randint(1, 6)            # kostka 1–6 včetně
+random.choice(seznam)
+random.shuffle(seznam)          # na místě
+random.sample(seznam, 3)        # 3 různé prvky
+secrets.token_urlsafe(16)       # na HESLA a tokeny vždy secrets, ne random
+```
+
+## Bezpečně převést text na číslo
+@klice převod číslo text int float chyba vstup
+```
+def na_cislo(text, vychozi=None):
+    try:
+        return int(text)
+    except (ValueError, TypeError):
+        return vychozi
+
+while True:
+    try:
+        vek = int(input("Věk: "))
+        break
+    except ValueError:
+        print("Zadej celé číslo.")
+```
+Lekce 7.
+
+## Formátovat čísla, měnu a procenta
+@klice formát číslo měna procenta zarovnat f-string
+```
+f"{1234.5:,.2f}".replace(",", " ").replace(".", ",")   # '1 234,50'
+f"{0.256:.1%}"        # '25.6%'
+f"{7:03}"             # '007'
+f"{nazev:<12}{cena:>8.2f}"   # zarovnání do tabulky
+```
+Lekce 6.
+
+## Najít, seřadit, seskupit data
+@klice seřadit filtrovat seskupit sorted max group comprehension
+```
+levne = [p for p in produkty if p.cena < 100]
+podle_ceny = sorted(produkty, key=lambda p: p.cena, reverse=True)
+nejdrazsi = max(produkty, key=lambda p: p.cena, default=None)
+from collections import defaultdict, Counter
+skupiny = defaultdict(list)
+for p in produkty: skupiny[p.kategorie].append(p)
+Counter(p.kategorie for p in produkty).most_common(3)
+```
+Lekce 10.
+
+## Regulární výraz – ověřit e-mail, najít čísla
+@klice regex regulární výraz email hledat čísla re
+```
+import re
+re.fullmatch(r"[\w.+-]+@[\w-]+\.[\w.-]+", email) is not None
+re.findall(r"\d+", "Objednávka 123, položek 4")      # ['123', '4']
+re.sub(r"\s+", " ", text)                            # víc mezer → jedna
+```
+Zkoušení regexů: regex101.com (zvol Python).
+
+## Stáhnout data z webu / zavolat REST API
+@klice web api http stáhnout json requests rest
+```
+import requests
+r = requests.get(url, params={"q": "praha"}, timeout=10)
+r.raise_for_status()
+data = r.json()
+requests.post(url, json={"text": "ahoj"}, headers={"Authorization": f"Bearer {token}"}, timeout=10)
+```
+Lekce 17.
+
+## Udělat něco na pozadí, aby okno nezamrzlo
+@klice vlákno pozadí zamrzá async thread gui after
+```
+import threading, queue
+fronta = queue.Queue()
+threading.Thread(target=lambda: fronta.put(dlouha_prace()), daemon=True).start()
+def kontroluj():
+    try:
+        vysledek = fronta.get_nowait()
+        stitek.config(text=vysledek)          # widgety jen z hlavního vlákna
+    except queue.Empty:
+        okno.after(100, kontroluj)
+kontroluj()
+```
+Lekce 15.
+
+## Připojit se k databázi SQLite
+@klice databáze sqlite sql dotaz uložit
+```
+import sqlite3
+db = sqlite3.connect("data.db")
+db.row_factory = sqlite3.Row
+with db:
+    db.execute("CREATE TABLE IF NOT EXISTS ukoly (id INTEGER PRIMARY KEY, text TEXT)")
+    db.execute("INSERT INTO ukoly (text) VALUES (?)", (text,))      # vždy parametry ?
+for r in db.execute("SELECT * FROM ukoly"):
+    print(r["id"], r["text"])
+```
+Lekce 19.
+
+## GUI: jakou komponentu na co použít
+@klice gui komponenta widget tkinter okno tlačítko
+- text: `ttk.Label` · vstup: `ttk.Entry` · víc řádků: `tk.Text` · tlačítko: `ttk.Button`
+- ano/ne: `ttk.Checkbutton` · jedna z možností: `ttk.Radiobutton` · výběr ze seznamu: `ttk.Combobox`
+- seznam: `tk.Listbox` · tabulka / strom: `ttk.Treeview` · číslo: `ttk.Spinbox` · posuvník: `ttk.Scale`
+- skupina: `ttk.Frame`, `ttk.LabelFrame` · záložky: `ttk.Notebook` · kreslení: `tk.Canvas`
+- průběh: `ttk.Progressbar` · menu: `tk.Menu` · dialogy: `messagebox`, `filedialog`
+Galerie všech komponent: hlavní menu → 7 → „Galerie komponent“. Lekce 14.
+
+## GUI: vybrat soubor dialogem a otevřít ho
+@klice dialog soubor otevřít vybrat filedialog gui
+```
+from tkinter import filedialog
+cesta = filedialog.askopenfilename(title="Otevřít", filetypes=[("CSV", "*.csv"), ("Vše", "*.*")])
+if not cesta:
+    return                         # uživatel dal Storno
+text = Path(cesta).read_text(encoding="utf-8")
+```
+
+## GUI: zobrazit data v tabulce
+@klice tabulka treeview grid data gui sloupce
+```
+t = ttk.Treeview(okno, columns=("nazev", "cena"), show="headings")
+t.heading("nazev", text="Název"); t.heading("cena", text="Cena")
+for p in produkty:
+    t.insert("", "end", values=(p.nazev, p.cena))
+t.pack(fill="both", expand=True)
+```
+Ukázka s filtrem a řazením: `gui/g07_prohlizec_dat.py`.
+
+## GUI: zeptat se uživatele (Ano/Ne)
+@klice dotaz ano ne potvrdit messagebox dialog
+```
+from tkinter import messagebox
+if messagebox.askyesno("Smazat", "Opravdu smazat vybraný úkol?"):
+    smaz()
+messagebox.showerror("Chyba", "Soubor nejde otevřít.")
+```
+
+## GUI: otevřít druhé okno a předat mu data
+@klice druhé okno dialog toplevel předat data
+```
+class DialogUkolu(tk.Toplevel):
+    def __init__(self, rodic, text=""):
+        super().__init__(rodic)
+        self.vysledek = None
+        self.pole = ttk.Entry(self); self.pole.insert(0, text); self.pole.pack()
+        ttk.Button(self, text="OK", command=self.ok).pack()
+        self.transient(rodic); self.grab_set()     # modální okno
+    def ok(self):
+        self.vysledek = self.pole.get(); self.destroy()
+
+d = DialogUkolu(okno, "původní text"); okno.wait_window(d); print(d.vysledek)
+```
+
+## Zkopírovat text do schránky
+@klice schránka kopírovat clipboard vložit
+```
+okno.clipboard_clear(); okno.clipboard_append(text)      # tkinter
+text = okno.clipboard_get()
+```
+Bez okna: balíček **pyperclip** (`pyperclip.copy(text)`).
+
+## Kódování: rozsypaná čeština (Ä›, Å¡)
+@klice kódování čeština diakritika utf8 encoding rozsypané
+- `Ä›` místo `ě` = UTF-8 soubor čtený jako cp1250 → přidej `encoding="utf-8"`
+- `UnicodeDecodeError` při čtení = soubor je v jiném kódování → zkus `encoding="cp1250"`
+- Excel nepozná UTF-8 CSV → ukládej s `encoding="utf-8-sig"`
+- výstup příkazů cmd (ipconfig) → `encoding="cp852"`
+
+## Odstranit diakritiku (pro hledání, URL, názvy souborů)
+@klice diakritika háčky čárky odstranit hledání
+```
+import unicodedata
+def bez_diakritiky(text):
+    return "".join(z for z in unicodedata.normalize("NFD", text) if unicodedata.category(z) != "Mn")
+bez_diakritiky("Příliš žluťoučký kůň")     # 'Prilis zlutoucky kun'
+```
+
+## Logovat do souboru
+@klice log logování logging soubor chyby
+```
+import logging
+logging.basicConfig(filename="app.log", encoding="utf-8", level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger(__name__)
+log.info("Start"); log.exception("Spadlo to")   # exception jen v except
+```
+Lekce 8 a 21.
+
+## Excel .xlsx bez Excelu
+@klice excel xlsx tabulka openpyxl pandas
+`pip install openpyxl`:
+```
+from openpyxl import Workbook, load_workbook
+wb = Workbook(); ws = wb.active
+ws.append(["Název", "Cena"]); ws.append(["Chléb", 42])
+wb.save("report.xlsx")
+for radek in load_workbook("report.xlsx").active.iter_rows(min_row=2, values_only=True):
+    print(radek)
+```
+
+## Hledám chybu – co dělat
+@klice chyba bug debug nefunguje padá traceback
+- Přečti traceback **odspodu**: typ chyby, zpráva, soubor a řádek.
+- Zopakuj chybu s co nejmenším vstupem.
+- Breakpoint (F9) před problémové místo, F5, krokuj F10/F11 a sleduj **Locals**.
+- U každého řádku si nejdřív řekni, co čekáš. Chyba je tam, kde se očekávání a realita poprvé liší.
+- Výjimka spolknutá v try? Debug → Windows → **Exception Settings** → zaškrtni typ.
+- Opravu ověř testem. Lekce 8.
+
+## Spustit Python skript ve Visual Studiu
+@klice spustit startup skript f5 visual studio projekt
+- Pravým na .py soubor → **Set as Startup File** → F5 (s debuggerem) nebo Ctrl+F5.
+- Rychle bez nastavování: pravým na soubor → **Start with/without Debugging**.
+- Argumenty: Properties projektu → Debug → **Script Arguments**.
+- Kousek kódu: označ a `Ctrl+E, E` → provede se v Interactive Window.
+
+## Nainstalovat balíček (pip)
+@klice pip balíček instalace knihovna venv requirements
+- VS: okno **Python Environments** → Packages → napiš název → Install.
+- Terminál (Ctrl+ú): `pip install requests`
+- Pro projekt si nejdřív vytvoř venv (Python Environments → Add Environment). Lekce 16.

@@ -1,0 +1,157 @@
+@nazev Debugování – hledání chyb
+@popis Debugger ve Visual Studiu krok za krokem, breakpointy, Watch, Call Stack, breakpoint() a pdb, logging a postup, jak chybu najít systematicky.
+@uroven Pokročilé základy
+
+=== TEORIE Debugger není pro slabochy
+Profesionální programátoři tráví hledáním chyb víc času než psaním nového kódu. **Debugger** je nástroj, který program zastaví a nechá tě podívat se dovnitř: jaké hodnoty mají proměnné, kudy kód skutečně jde, kdo koho volal.
+
+# Postup hledání chyby
+- 1) **Zopakuj** chybu – najdi vstup, při kterém nastane.
+- 2) **Přečti** chybovou hlášku / traceback (typ, zpráva, řádek).
+- 3) **Polož breakpoint** před místo, kde to přestane dávat smysl.
+- 4) **Krokuj** a u každého řádku si nejdřív řekni, co **čekáš** – a pak se podívej, co se **stalo**. Chyba je tam, kde se to poprvé liší.
+- 5) **Oprav** a **ověř** (spusť znovu, ideálně test).
+
+! Neopravuj naslepo ("zkusím tady dát +1"). Nejdřív pochop, proč to nefunguje.
+
+=== TEORIE Debugger ve Visual Studiu
+# Breakpointy
+- `F9` nebo klik do šedého pruhu vlevo → červená tečka. Program se tam při F5 zastaví (řádek se **ještě neprovedl**).
+- Pravým na tečku: **Conditions** (zastav, jen když `i == 50`), **Actions** (vypiš zprávu bez zastavení = tracepoint).
+- `Ctrl+Shift+F9` smaže všechny breakpointy.
+
+# Krokování
+- `F10` **Step Over** – provede řádek (funkce na něm proběhne celá)
+- `F11` **Step Into** – vleze do volané funkce
+- `Shift+F11` **Step Out** – dokončí funkci a vrátí se
+- `F5` **Continue** – běž do dalšího breakpointu
+- `Shift+F5` **Stop**, `Ctrl+Shift+F5` **Restart**
+- Pravým na řádek → **Run To Cursor** (Ctrl+F10)
+
+# Okna (Debug → Windows)
+- **Locals** – proměnné aktuální funkce. Změněné jsou červeně.
+- **Watch** – výrazy, které chceš sledovat (`len(seznam)`, `x * 2`).
+- **Call Stack** – kdo koho zavolal. Dvojklik = přepnutí do jiné úrovně.
+- **Immediate** / Debug Interactive – za běhu napíšeš Python výraz a hned uvidíš výsledek. Dokonce můžeš změnit hodnotu proměnné!
+
+=== TEORIE Ladění bez Visual Studia
+# breakpoint() a pdb
+Napiš do kódu `breakpoint()` – program se tam zastaví a v konzoli se otevře debugger **pdb**. Příkazy:
+- `n` další řádek, `s` dovnitř funkce, `c` pokračovat, `q` konec
+- `p promenna` vypíše hodnotu, `pp` hezky, `l` ukáže okolní kód, `w` call stack
+Ve Visual Studiu se `breakpoint()` chová jako normální breakpoint (právě to využívá volba **D** v kontrolách cvičení).
+
+# print vs. logging
+`print` na ladění je v pohodě na chvilku. Pro skutečné programy je lepší modul **logging**:
+```
+import logging
+logging.basicConfig(level=logging.DEBUG, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger(__name__)
+
+log.debug("Načítám soubor %s", cesta)      # podrobnosti pro vývojáře
+log.info("Načteno %d záznamů", pocet)
+log.warning("Řádek %d přeskočen", cislo)
+log.error("Soubor nejde otevřít")
+log.exception("Spadlo to")                # v except – vypíše i traceback
+```
+Úroveň (`level`) přepneš na jednom místě a zbytečné výpisy zmizí. Výstup jde poslat i do souboru (`filename="app.log"`).
+
+=== UKAZKA Kde se to pokazí?
+```
+def prumer(cisla):
+    soucet = 0
+    for i in range(1, len(cisla)):     #> Čekáme, že `i` začne na 0… ale začíná na 1! Tady je chyba.
+        soucet += cisla[i]             #> Sleduj `soucet` – první prvek (10) se nikdy nepřičte.
+    return soucet / len(cisla)
+
+vysledek = prumer([10, 20, 30])        #> Čekáme 20.0…
+print(vysledek)                        #> …ale vyšlo 16.67. Výsledek je špatně, ale program NESPADL – nejzrádnější druh chyby.
+```
+
+=== UKAZKA Past: měnitelná výchozí hodnota
+```
+def pridej(polozka, seznam=[]):     #> Výchozí `[]` se vytvoří JEDNOU, při definici funkce.
+    seznam.append(polozka)
+    return seznam
+
+a = pridej("jablko")                #> Čekáme ['jablko'] – zatím sedí.
+b = pridej("hruška")                #> Čekáme ['hruška'], ale dostaneme ['jablko', 'hruška']! Obě volání sdílí tentýž seznam.
+print(a, b)                         #> A navíc `a` a `b` jsou jeden a tentýž seznam. Oprava: `seznam=None`.
+```
+
+=== TEORIE Typické chyby začátečníků
+- **Off-by-one**: `range(1, n)` místo `range(n)`, `range(len(s) - 1, 0, -1)` vynechá index 0
+- `/` vs. `//` – celočíselné dělení tam, kde má být desetinné (nebo naopak)
+- `return` uvnitř cyklu ve větvi `else` – funkce skončí po prvním prvku
+- dva `if` místo `if / elif` – druhý přepíše výsledek prvního
+- `>=` místo `>` (hranice!)
+- záměna indexu a hodnoty (`nejdelsi = i` místo `len(slovo)`)
+- `=` místo `==`, zapomenuté `return` (funkce vrací `None`)
+- měnitelná výchozí hodnota parametru
+- úprava seznamu, přes který právě běží `for`
+
+=== TIP Visual Studio: debugování cvičení
+1) Otevři `cviceni/cv08.py` a dej breakpoint (F9) na první řádek funkce, která neprochází.
+2) Spusť aplikaci přes **F5** (ne Ctrl+F5!).
+3) Hlavní menu → 4 → stiskni **D** (zastavovat v debuggeru) → 8.
+4) Debugger se zastaví před testem (na `breakpoint()` v testeru). Stiskni **F5** → dojedeš na svůj breakpoint.
+5) Krokuj **F10** a sleduj **Locals**. Když něco nesedí, zkus v okně **Immediate** výraz, např. `cisla[i]`.
+
+=== KVIZ Kvíz: debugování
+? Breakpoint je na řádku `x = x + 1` a debugger se na něm zastavil. Jakou hodnotu ukazuje Locals pro x?
++ hodnotu PŘED provedením řádku
+- hodnotu PO provedení řádku
+- vždycky 0
+- nic, proměnné jsou vidět až po skončení
+! Zvýrazněný řádek se ještě neprovedl. Po F10 uvidíš novou hodnotu.
+
+? Která klávesa provede volání funkce celé, bez vstupu dovnitř?
++ F10
+- F11
+- F9
+- Shift+F11
+! F10 = Step Over. F11 by vlezl dovnitř.
+
+? Co je špatně?
+```
+def najdi(seznam, hledany):
+    for i in range(len(seznam)):
+        if seznam[i] == hledany:
+            return i
+        else:
+            return -1
+```
+- range má být od 1
++ vrátí -1 hned po prvním prvku, který nesedí
+- chybí break
+- nic
+! `return -1` patří až ZA cyklus – po prohledání všech prvků.
+
+? K čemu je okno Call Stack?
+- ukazuje všechny proměnné programu
++ ukazuje, která funkce zavolala kterou, až k aktuálnímu místu
+- ukazuje výstup konzole
+- zobrazuje chyby kompilace
+! Hodí se hlavně u rekurze a když nevíš, odkud se funkce volá se špatnými daty.
+
+? Proč je logging lepší než print?
+- je rychlejší na psaní
++ má úrovně, čas, dá se vypnout nebo přesměrovat do souboru na jednom místě
+- print nejde použít ve funkcích
+- logging opravuje chyby
+! Výpisy pak nemusíš mazat – jen přepneš úroveň.
+
+? Program nespadne, ale vrací špatný výsledek. Co uděláš nejdřív?
+- přepíšu celou funkci
+- přidám try/except
++ najdu vstup, při kterém to nesedí, a krokuju s debuggerem
+- zkusím náhodně změnit +1 na -1
+! Zopakovat → přečíst → breakpoint → krokovat a porovnávat s očekáváním.
+
+=== CVICENI Najdi a oprav chyby
+@soubor cviceni/cv08.py
+@kontrola 8
+Tady je kód už napsaný, ale **každá funkce obsahuje chybu**. Zkus je najít debuggerem, ne čtením – o to tu jde.
+- Spusť kontrolu 8 a podívej se, co padá.
+- Pro každou chybu: breakpoint → F5 → D v menu kontrol → krokuj → oprav.
+- Vzorové opravy s vysvětlením jsou v `reseni/cv08.py` (hvězdičky ★).

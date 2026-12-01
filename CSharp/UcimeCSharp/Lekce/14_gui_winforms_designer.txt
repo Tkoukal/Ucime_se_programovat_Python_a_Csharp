@@ -1,0 +1,163 @@
+@nazev GUI 1: okna ve WinForms a návrhář Visual Studia
+@popis Jak postavit okenní aplikaci tažením komponent v návrháři: Toolbox, Properties, události, pojmenování, rozložení a MessageBox.
+@uroven Praxe
+
+=== TEORIE Jak funguje okenní aplikace
+Konzolový program běží **shora dolů** a skončí. Okenní program je jiný: spustí okno a pak **čeká na události** – klik, stisk klávesy, změnu textu. Tomu se říká **programování řízené událostmi (event-driven)**.
+```
+Application.Run(new HlavniForm());   // spustí smyčku zpráv – běží, dokud se okno nezavře
+```
+**WinForms** je nejjednodušší technologie na okna ve Windows (další jsou WPF, WinUI, MAUI, Avalonia). Na naučení principů je ideální: co přetáhneš v návrháři, to uvidíš.
+
+# Formulář = dva soubory
+- `HlavniForm.cs` – **tvůj kód**: obsluhy událostí, logika. Otevřeš ho klávesou **F7**.
+- `HlavniForm.Designer.cs` – kód, který **generuje návrhář** (metoda `InitializeComponent`). Ručně ho neupravuj, návrhář by se mohl rozbít.
+- Obě části jsou jedna třída díky slovu `partial`.
+
+=== TEORIE Návrhář krok za krokem
+**1. Nový projekt:** File → New → Project → **Windows Forms App** (C#, ne ".NET Framework").
+**2. Toolbox** (Ctrl+Alt+X): přetáhni komponentu na formulář. Tip: Toolbox si připni špendlíkem.
+**3. Properties** (F4): vyber komponentu a nastav:
+- `(Name)` – jméno proměnné v kódu. **Vždy přejmenuj!** `button1` nikdo nečte. Konvence: `btnUlozit`, `txtJmeno`, `lblVysledek`, `cmbMesto`, `chkSouhlas`, `lstPolozky`, `dgvData`.
+- `Text` – co uživatel vidí.
+- `Font`, `ForeColor`, `BackColor`, `Enabled`, `Visible`.
+**4. Události:** v Properties klikni na **blesk ⚡** → seznam událostí. Dvojklik do políčka vytvoří obsluhu. Dvojklik přímo na komponentu vytvoří její výchozí událost (u Buttonu `Click`).
+**5. Spusť** F5.
+
+# Rozložení – aby okno vypadalo dobře při změně velikosti
+- **Anchor** – ke kterým okrajům je komponenta "přišpendlená". `Top, Left, Right` = roztahuje se do šířky.
+- **Dock** – komponenta vyplní okraj (`Top`, `Bottom`) nebo celý zbytek (`Fill`). Typicky menu nahoře, stavový řádek dole, obsah Fill.
+- **TableLayoutPanel / FlowLayoutPanel** – automatické rozložení do mřížky / řádku.
+- `Padding` (vnitřní okraj), `Margin` (vnější), `MinimumSize` formuláře.
+- Zarovnávání: Format → Align / Make Same Size; modré vodicí čáry při tažení.
+- **Tab order:** View → Tab Order – pořadí, ve kterém Tab přeskakuje mezi políčky.
+
+# Užitečné vlastnosti formuláře
+`Text` (titulek), `StartPosition = CenterScreen`, `AcceptButton` (Enter), `CancelButton` (Esc), `FormBorderStyle = FixedDialog` (nejde roztáhnout), `MaximizeBox`, `Icon`, `KeyPreview`.
+
+=== TEORIE Události a komunikace s uživatelem
+```
+private void btnSpocitat_Click(object sender, EventArgs e)
+{
+    // sender = kdo událost vyvolal (tady tlačítko), e = podrobnosti
+    if (!double.TryParse(txtCislo.Text, out double x))
+    {
+        MessageBox.Show("Zadej číslo.", "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        txtCislo.Focus();
+        return;
+    }
+    lblVysledek.Text = $"Druhá mocnina: {x * x}";
+}
+```
+# Nejčastější události
+| událost | kdy nastane
+| `Click` | klik (Button, Label, PictureBox…)
+| `TextChanged` | změnil se text (každé písmeno!)
+| `SelectedIndexChanged` | změna výběru v ComboBox / ListBox
+| `ValueChanged` | změna hodnoty (NumericUpDown, DateTimePicker, TrackBar)
+| `CheckedChanged` | zaškrtnutí CheckBox / RadioButton
+| `KeyDown` / `KeyPress` | stisk klávesy
+| `Load` | formulář se poprvé zobrazuje – načti data
+| `FormClosing` | formulář se zavírá – `e.Cancel = true` zavření zruší
+| `Tick` | Timer odtikal interval
+
+# MessageBox – dialog s otázkou
+```
+var odpoved = MessageBox.Show("Opravdu smazat?", "Potvrzení", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+if (odpoved == DialogResult.Yes) Smaz();
+```
+
+# Druhé okno
+```
+var detail = new DetailForm(produkt);   // data předej konstruktorem
+detail.ShowDialog(this);                // modální – čeká, než se zavře
+// nebo detail.Show() – nemodální
+```
+
+=== UKAZKA Co se děje po kliknutí na tlačítko
+```
+public partial class G01_PozdravForm : Form
+{
+    public G01_PozdravForm()
+    {
+        InitializeComponent();
+    }
+    private void btnPozdrav_Click(object sender, EventArgs e)
+    {
+        string jmeno = txtJmeno.Text.Trim();
+        lblVysledek.Text = $"Ahoj, {jmeno}!";
+    }
+}
+```
+> 5 | | | Při `new G01_PozdravForm()` se zavolá konstruktor a v něm `InitializeComponent()` z Designer.cs: vytvoří Label, TextBox, Button, nastaví jejich vlastnosti a **napojí událost**: `btnPozdrav.Click += btnPozdrav_Click;`
+> 3 | | | Okno je zobrazené. Program teď **nic nedělá** – čeká ve smyčce zpráv na akci uživatele. Uživatel napíše do TextBoxu " Eva ".
+> 7 | sender=btnPozdrav; txtJmeno.Text=" Eva " | | Uživatel klikl. Windows pošlou zprávu, WinForms ji převedou na událost Click a zavolají **naši metodu**. `sender` je tlačítko, které bylo stisknuto.
+> 9 | jmeno="Eva" | | Přečteme text z TextBoxu a ořízneme mezery.
+> 10 | jmeno="Eva"; lblVysledek.Text="Ahoj, Eva!" | | Nastavením vlastnosti Text se popisek **ihned překreslí**.
+> 11 | | | Metoda skončí a program se vrátí do čekání na další událost. Kdyby tu metoda počítala 10 sekund, okno by "zamrzlo" – proto se dlouhé operace dělají asynchronně (lekce 15).
+
+=== TIP Visual Studio: návrhář
+- **Shift+F7** = návrhář, **F7** = kód.
+- **Document Outline** (Ctrl+Alt+T) – strom komponent, přetažením změníš rodiče / pořadí (důležité u Dock!).
+- Malá šipka ▸ v rohu vybrané komponenty = **Smart Tag** – nejčastější nastavení (Dock in parent, Edit Items…).
+- Vybráno víc komponent (Ctrl+klik) → v Properties nastavíš všem najednou.
+- Když návrhář hlásí chybu a formulář neotevře, většinou je chyba v kódu (Build → Rebuild). Nepiš vlastní logiku do Designer.cs.
+- Přejmenování: změň `(Name)` v Properties – VS přejmenuje i v kódu. Obsluhy událostí pak přejmenuj přes Ctrl+R, Ctrl+R.
+- Smazání obsluhy: nejdřív smaž napojení v Properties (⚡ → pravým → Reset), pak metodu v kódu. Jinak návrhář hlásí chybu.
+
+=== KVIZ Kvíz: WinForms a návrhář
+? Ve kterém souboru jsou obsluhy událostí, které píšeš ty?
++ Form1.cs
+- Form1.Designer.cs
+- Program.cs
+- Form1.resx
+! Designer.cs generuje návrhář. Tvůj kód patří do Form1.cs (F7).
+
+? Jak nejrychleji vytvoříš obsluhu kliknutí na tlačítko?
+- napíšu ji ručně do Designer.cs
++ dvojklik na tlačítko v návrháři
+- Ctrl+F5
+- přes Toolbox
+! Dvojklik vytvoří metodu btnNazev_Click a napojí ji v Designer.cs.
+
+? Chceš, aby se TextBox roztahoval do šířky spolu s oknem. Co nastavíš?
+- Dock = Fill
++ Anchor = Top, Left, Right
+- AutoSize = true
+- Size = 100 %
+! Anchor drží vzdálenost od zvolených okrajů. Dock = Fill by vyplnil celý zbývající prostor.
+
+? Jak v obsluze společné pro více tlačítek zjistíš, které bylo stisknuto?
+- e.Button
++ (Button)sender
+- this.ActiveControl je vždy správně
+- nejde to
+! sender je objekt, který událost vyvolal.
+
+? Formulář načítá data 10 sekund v obsluze Click. Co uvidí uživatel?
+- nic zvláštního
++ okno "zamrzne" (Neodpovídá), dokud metoda neskončí
+- progress bar
+- chybovou hlášku
+! UI vlákno obsluhuje i překreslování. Dlouhá práce patří do async/await (lekce 15).
+
+? Ve které události nejlépe načteš data při otevření formuláře?
+- Click
+- FormClosing
++ Load
+- Paint
+! Load nastane těsně před prvním zobrazením.
+
+=== CVICENI Tvůj první formulář: kalkulačka BMI
+Otevři projekt **UcimeCSharp.Gui**, ve složce `Formulare` dvojklikem otevři **CvicnyForm.cs** v návrháři. Zadání je v komentáři v kódu formuláře (F7):
+- 2× NumericUpDown (výška, váha), tlačítko, popisek s výsledkem
+- výpočet BMI a slovní hodnocení s barvou
+- bonus: přepočet hned při změně (ValueChanged)
+Spuštění: pravým tlačítkem na projekt UcimeCSharp.Gui → **Set as Startup Project** → F5 → „Tvoje cvičení“.
+
+=== CVICENI GUI projekty 1–4 (od nejlehčího)
+V aplikaci UcimeCSharp.Gui najdeš hotové projekty. U každého: **spusť ho, pak otevři v návrháři a v kódu a zkus ho postavit znovu sám** v novém projektu.
+- ★ **Pozdrav** – Label, TextBox, Button, TextChanged, AcceptButton
+- ★ **Kalkulačka** – TableLayoutPanel, jedna obsluha pro víc tlačítek (sender), ovládání klávesnicí
+- ★★ **Převodník jednotek** – ComboBox, NumericUpDown, okamžitý přepočet, Anchor, schránka
+- ★★★ **Poznámkový blok** – MenuStrip, zkratky, Open/Save/FontDialog, StatusStrip, FormClosing

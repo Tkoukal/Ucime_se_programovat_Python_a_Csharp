@@ -1,0 +1,141 @@
+@nazev XML
+@popis Struktura XML, čtení a zápis přes LINQ to XML (XDocument), XmlSerializer a kdy použít XML vs. JSON.
+@uroven Praxe
+
+=== TEORIE Jak vypadá XML
+XML je stromová struktura z **elementů** (značek) a **atributů**:
+```
+<?xml version="1.0" encoding="utf-8"?>
+<knihovna>                                  <!-- kořenový element (jen jeden!) -->
+  <kniha id="1" rok="1920">                 <!-- element s atributy -->
+    <nazev>R.U.R.</nazev>                   <!-- element s textem -->
+    <autor>Karel Čapek</autor>
+  </kniha>
+</knihovna>
+```
+- Každý otevřený element se musí zavřít (`<a></a>` nebo `<a/>`).
+- Velikost písmen se rozlišuje.
+- Speciální znaky: `&lt;` (<), `&gt;` (>), `&amp;` (&).
+XML potkáš v: konfiguracích (.csproj, app.config), Office souborech (.docx je ZIP s XML), WinForms .resx, datových výměnách se státní správou a bankami, RSS.
+
+=== TEORIE LINQ to XML (XDocument)
+Moderní a nejpohodlnější způsob. Namespace `System.Xml.Linq`.
+```
+using System.Xml.Linq;
+
+XDocument doc = XDocument.Load("knihovna.xml");
+
+// všechny knihy
+foreach (XElement kniha in doc.Descendants("kniha"))
+{
+    string nazev = (string)kniha.Element("nazev");     // text elementu
+    int rok = (int)kniha.Attribute("rok");             // atribut s převodem
+    Console.WriteLine($"{nazev} ({rok})");
+}
+
+// LINQ dotaz
+var capek = doc.Descendants("kniha")
+    .Where(k => (string)k.Element("autor") == "Karel Čapek")
+    .Select(k => k.Element("nazev")!.Value)
+    .ToList();
+```
+- `Elements("x")` = přímí potomci, `Descendants("x")` = všichni potomci v jakékoli hloubce.
+- Přetypování `(string)element` vrátí `null`, když element chybí; `.Value` by spadlo na NullReferenceException.
+
+# Vytvoření a úprava
+```
+var nova = new XElement("kniha",
+    new XAttribute("id", 6),
+    new XAttribute("rok", 1924),
+    new XElement("nazev", "Krakatit"),
+    new XElement("autor", "Karel Čapek"));
+
+doc.Root!.Add(nova);                                 // přidat
+doc.Descendants("kniha").First().Remove();           // smazat
+doc.Root.Element("kniha")!.SetAttributeValue("rok", 1921);   // změnit
+doc.Save("knihovna.xml");
+```
+
+# XmlSerializer – objekt ↔ XML automaticky
+```
+var ser = new XmlSerializer(typeof(List<Kontakt>));
+using (var w = new StreamWriter("kontakty.xml")) ser.Serialize(w, kontakty);
+using (var r = new StreamReader("kontakty.xml")) kontakty = (List<Kontakt>)ser.Deserialize(r)!;
+```
+Třída musí mít bezparametrický konstruktor a veřejné vlastnosti s `get; set;`.
+
+# XML, nebo JSON?
+- **JSON**: web, REST API, jednodušší, menší. Výchozí volba pro nové věci.
+- **XML**: když to vyžaduje druhá strana, potřebuješ atributy/jmenné prostory/validaci schématem (XSD), dokumentové formáty.
+
+=== UKAZKA Procházení XML stromu
+```
+var doc = XDocument.Load("knihovna.xml");
+var knihy = doc.Root.Elements("kniha");
+foreach (var k in knihy)
+{
+    if ((int)k.Attribute("rok") < 1930)
+        Console.WriteLine(k.Element("nazev").Value);
+}
+```
+> 1 | doc=XDocument (5 knih) | | Celé XML se načte do paměti jako strom objektů.
+> 2 | doc.Root=<knihovna> | | `Root` je kořenový element. `Elements("kniha")` vrátí jeho přímé potomky s názvem kniha.
+> 3 | k=<kniha id="1" rok="1920"> | | První kniha.
+> 5 | k.rok=1920 | | `(int)k.Attribute("rok")` převede text "1920" na číslo. 1920 < 1930 → platí.
+> 6 | k.nazev=R.U.R. | R.U.R. | Vypíšeme text elementu nazev.
+> 3 | k=<kniha id="2" rok="1936"> | | Druhá kniha.
+> 5 | k.rok=1936 | | 1936 < 1930? Ne → přeskočíme.
+> 3 | k=<kniha id="3" rok="1855"> | | Třetí kniha…
+> 6 | k.nazev=Babička | Babička | 1855 < 1930 → vypíšeme. Atd. až do konce.
+
+=== TIP Visual Studio a XML
+- VS má vestavěný XML editor: kontroluje správnost (podtrhne neuzavřený tag), umí sbalit uzly a formátovat (Ctrl+K, Ctrl+D).
+- Menu **XML → Create Schema** vygeneruje XSD ze vzorového souboru.
+- **Edit → Paste Special → Paste XML As Classes** – vytvoří C# třídy pro XmlSerializer.
+- V debuggeru u proměnné typu string/XElement klikni na lupu → **XML Visualizer**.
+- Soubor .csproj je taky XML: pravým na projekt → **Edit Project File**.
+
+=== KVIZ Kvíz: XML
+? Jaký je rozdíl mezi `Elements("x")` a `Descendants("x")`?
++ Elements hledá jen přímé potomky, Descendants v celé hloubce stromu
+- žádný
+- Descendants vrací jen atributy
+- Elements je zastaralé
+! Descendants projde všechny úrovně – pohodlné, ale u velkých dokumentů pomalejší.
+
+? Co vrátí `(string)kniha.Element("isbn")`, když element isbn neexistuje?
+- prázdný řetězec
++ null
+- výjimku NullReferenceException
+- "isbn"
+! Explicitní přetypování XElement na string zvládá null. `.Value` by spadlo.
+
+? Kolik kořenových elementů smí mít XML dokument?
++ právě jeden
+- libovolně
+- aspoň dva
+- žádný
+! Všechno ostatní musí být uvnitř kořene.
+
+? Jak přečteš atribut rok jako číslo?
+- kniha.Element("rok")
++ (int)kniha.Attribute("rok")
+- int.Parse(kniha)
+- kniha["rok"]
+! Atributy se čtou přes Attribute(), elementy přes Element().
+
+? Co musí splňovat třída pro XmlSerializer?
+- musí dědit z XmlObject
++ veřejný bezparametrický konstruktor a veřejné vlastnosti get/set
+- musí být static
+- musí implementovat IXml
+! XmlSerializer nejdřív vytvoří prázdný objekt a pak nastavuje vlastnosti.
+
+=== CVICENI XML
+@soubor Cviceni/Cv12_Xml.cs
+@kontrola 12
+Názvy knih, filtrování podle autora, nejstarší rok, vytvoření elementu, přidání knihy do souboru a počty podle žánru.
+
+=== CVICENI Mini-projekt: Knihovna v XML
+Správa knih v XML: výpis, hledání (bez ohledu na velikost písmen), přidání, smazání podle id, statistika podle autorů.
+Vzor: menu → 6) Projekty → 7.

@@ -1,0 +1,4 @@
+Ahoj!
+Toto je ukázkový textový soubor.
+
+Třetí (neprázdný) řádek.

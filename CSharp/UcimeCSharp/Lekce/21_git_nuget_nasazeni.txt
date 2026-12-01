@@ -1,0 +1,151 @@
+@nazev Git, NuGet, logování, konfigurace a nasazení
+@popis Nástroje, bez kterých se v týmu neobejdeš: Git ve Visual Studiu, NuGet balíčky, logování, appsettings.json a publikace aplikace.
+@uroven Směr medior
+
+=== TEORIE Git – historie a spolupráce
+Git ukládá **historii změn** kódu. Každá firma ho používá a na pohovoru se předpokládá.
+- **repozitář** – složka s historií (`.git`)
+- **commit** – uložený stav se zprávou ("Přidán export do CSV")
+- **branch (větev)** – paralelní linie vývoje; nová funkce = nová větev
+- **merge** – spojení větví; **konflikt** = obě větve změnily stejný řádek
+- **push / pull** – odeslání / stažení změn na server (GitHub, Azure DevOps, GitLab)
+- **pull request (PR)** – žádost o začlenění větve, kolegové udělají **code review**
+- `.gitignore` – co se nemá ukládat (`bin/`, `obj/`, `.vs/`, hesla!)
+
+# Git ve Visual Studiu
+- **Git → Create Git Repository** – založí repozitář a může ho rovnou nahrát na GitHub.
+- Okno **Git Changes** (Ctrl+0, Ctrl+G): napiš zprávu → **Commit All** → **Push**.
+- **Git Repository** okno: historie, větve, porovnání.
+- Dole ve stavovém řádku: aktuální větev, přepínání, nová větev.
+- Konflikty řeší **Merge Editor** (vlevo jejich, vpravo tvoje, dole výsledek).
+- Pravým na soubor → **Git → View History / Blame (Annotate)** – kdo a kdy změnil daný řádek.
+
+# Dobré návyky
+- commituj **často a malé** změny, zpráva říká **co a proč**
+- `main` je vždy funkční; práce ve větvích `feature/export-csv`
+- nikdy necommituj hesla ani API klíče (User Secrets: pravým na projekt → Manage User Secrets)
+
+=== TEORIE NuGet, konfigurace a logování
+# NuGet – knihovny třetích stran
+Pravým na projekt → **Manage NuGet Packages** → Browse. Užitečné balíčky:
+| balíček | k čemu
+| CsvHelper | robustní CSV
+| Serilog / NLog | logování do souboru, konzole, databáze
+| Dapper | rychlý přístup k databázi
+| Microsoft.EntityFrameworkCore.* | ORM
+| Polly | opakování a timeouty pro HTTP
+| FluentValidation | validace vstupů
+| Moq / NSubstitute | falešné objekty v testech
+| ClosedXML | Excel .xlsx bez Excelu
+| QuestPDF | generování PDF
+Před instalací koukni na počet stažení, datum poslední verze a licenci.
+
+# Konfigurace – appsettings.json
+```
+{ "Pripojeni": { "Databaze": "Data Source=obchod.db" }, "Sleva": { "Procenta": 10 } }
+```
+```
+var config = new ConfigurationBuilder()
+    .AddJsonFile("appsettings.json")
+    .AddEnvironmentVariables()
+    .Build();
+string db = config.GetConnectionString("Databaze") ?? config["Pripojeni:Databaze"]!;
+```
+V ASP.NET Core je to vestavěné, plus `appsettings.Development.json` pro vývoj.
+
+# Logování místo Console.WriteLine
+```
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .WriteTo.Console()
+    .WriteTo.File("logy/app-.log", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
+Log.Information("Načteno {Pocet} produktů ze souboru {Soubor}", produkty.Count, cesta);
+Log.Error(ex, "Import selhal pro {Soubor}", cesta);
+```
+Úrovně: Trace, Debug, Information, Warning, Error, Critical. V produkci uvidíš jen logy – debugger tam nemáš!
+
+=== TEORIE Publikace (nasazení) aplikace
+Pravým na projekt → **Publish** → Folder:
+- **Framework-dependent** – malé, na počítači musí být .NET runtime.
+- **Self-contained** – obsahuje runtime, funguje všude (větší).
+- **Single file** – jeden .exe.
+- **ReadyToRun** – rychlejší start.
+Z příkazové řádky totéž:
+```
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+Další cesty: instalátor (MSIX, Inno Setup), web na Azure App Service, Docker kontejner (pravým → Add → Docker Support).
+**Release vs. Debug:** Release je optimalizovaný a bez ladicích kontrol – před vydáním vždy otestuj Release build.
+
+# CI/CD
+Na GitHubu **Actions** (soubor `.github/workflows/build.yml`) při každém pushi sestaví projekt a spustí testy. Když testy selžou, PR se nesmí sloučit. To je standard v každém týmu.
+
+=== UKAZKA Typický den s Gitem
+```
+git switch -c feature/export-json
+git add .
+git commit -m "Export výdajů do JSON"
+git push -u origin feature/export-json
+git switch main
+git pull
+```
+> 1 | větev=feature/export-json | | Vytvoříme novou větev a přepneme se na ni. Ve VS: stavový řádek → název větve → New Branch.
+> 2 | připraveno=3 soubory | | Napíšeme kód a označíme změny k uložení (staging). Ve VS se to děje automaticky při Commit All.
+> 3 | commit=a1b2c3d | | Uložíme stav do historie se srozumitelnou zprávou.
+> 4 | | | Pošleme větev na GitHub. Tam otevřeme **pull request** a kolega udělá review.
+> 5 | větev=main | | Po schválení a sloučení PR se přepneme zpět na hlavní větev.
+> 6 | větev=main (aktuální) | | Stáhneme si nejnovější stav včetně naší sloučené funkce. Další úkol = další větev.
+
+=== TIP Visual Studio: produktivita
+- **Ctrl+Q** = hledání v celém VS (příkazy, nastavení, soubory).
+- **Ctrl+,** = Go To All (soubory, typy, členy).
+- **GitHub Copilot** – AI doplňování a chat přímo ve VS. Používej ho jako pomocníka, ale každému řádku musíš rozumět – na pohovoru ani při ladění produkce ti nepomůže.
+- **Tools → Options → Text Editor → C# → Advanced** – např. "Show inline parameter name hints".
+- Profiler: **Debug → Performance Profiler** (Alt+F2) – CPU, paměť, kde aplikace tráví čas.
+
+=== KVIZ Kvíz: nástroje
+? Co patří do .gitignore?
+- zdrojové soubory .cs
++ složky bin/ a obj/, soubory s hesly
+- soubor .sln
+- README
+! Výstupy buildu se vždy dají znovu vytvořit a hesla do repozitáře nepatří nikdy.
+
+? Co je pull request?
+- stažení změn ze serveru
++ žádost o začlenění větve, obvykle s code review
+- smazání větve
+- obnovení posledního commitu
+! PR je hlavní místo spolupráce v týmu.
+
+? Aplikace musí běžet na počítači bez nainstalovaného .NET. Jak ji publikuješ?
+- Framework-dependent
++ Self-contained
+- Debug build
+- stačí zkopírovat .cs soubory
+! Self-contained obsahuje runtime.
+
+? Proč logovat a ne jen Console.WriteLine?
++ logy mají úrovně, čas, ukládají se do souborů a dají se filtrovat i v produkci
+- Console.WriteLine je zakázaný
+- logování je rychlejší
+- debugger logy potřebuje
+! V produkci nemáš debugger ani konzoli – logy jsou jediná stopa, co se stalo.
+
+? Kam uložit heslo k databázi při vývoji?
+- do appsettings.json a commitnout
+- přímo do kódu
++ do User Secrets nebo proměnné prostředí
+- do názvu souboru
+! Tajné údaje nikdy do repozitáře.
+
+=== CVICENI Projekt: Tvůj první "profi" repozitář
+1. Vytvoř si účet na GitHubu (jestli ještě nemáš) a ve VS: Git → Create Git Repository → nahraj jeden ze svých projektů.
+2. Přidej `README.md` (co aplikace dělá, jak ji spustit, screenshot).
+3. Novou funkci udělej ve **větvi**, otevři **pull request** a sám si ho zkontroluj (review).
+4. Přidej **Serilog** s logováním do souboru a `appsettings.json` s nastavením.
+5. Přidej GitHub Actions workflow, který sestaví projekt a spustí testy (`dotnet test`).
+6. Publikuj aplikaci jako **single-file self-contained .exe** a přidej ji do Releases na GitHubu.
+Tohle je přesně to, co ukážeš na pohovoru jako portfolio.

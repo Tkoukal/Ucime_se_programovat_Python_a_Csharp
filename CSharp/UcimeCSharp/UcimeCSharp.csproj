@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Konzolová výuková aplikace C#.
+    Spusť ji ve Visual Studiu klávesou F5 (s debuggerem) nebo Ctrl+F5 (bez debuggeru).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Verze .NET = nejnovější, kterou umí TVOJE nainstalované SDK (8.0, 9.0, 10.0…).
+         Díky tomu se nic nestahuje z internetu: referenční knihovny jsou přímo v SDK. -->
+    <TargetFramework>net$(NETCoreAppMaximumVersion)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>UcimeCSharp</RootNamespace>
+    <AssemblyName>UcimeCSharp</AssemblyName>
+    <!-- Zakázat varování "nepoužitá proměnná" apod. v cvičeních by bylo škoda - jsou poučná. -->
+    <NoWarn>$(NoWarn);CS0162;CS8618</NoWarn>
+  </PropertyGroup>
+
+  <!-- Konfigurace "Reseni": kontroly poběží proti vzorovým řešením místo tvých cvičení.
+       Přepni ji v horní liště Visual Studia (Debug / Release / Reseni). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Reseni'">
+    <DefineConstants>$(DefineConstants);RESENI</DefineConstants>
+    <Optimize>false</Optimize>
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="Lekce\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data\*.*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Kucharka.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

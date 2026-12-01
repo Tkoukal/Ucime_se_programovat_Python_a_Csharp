@@ -1,0 +1,142 @@
+@nazev Čistý kód, SOLID a dependency injection
+@popis PEP 8 a nástroje (ruff, black), pojmenování, malé funkce, principy SOLID na příkladech a předávání závislostí. Jak psát kód, který přečte i kolega.
+@uroven Směr medior
+
+=== TEORIE Proč čistý kód
+Kód se **čte mnohem častěji, než píše** – kolegy, tebou za půl roku, při hledání chyby. Junior napíše kód, kterému rozumí počítač. Medior píše kód, kterému rozumí **lidé**.
+
+# PEP 8 a automatické nástroje
+- **PEP 8** = oficiální styl: 4 mezery, `snake_case`, max ~100 znaků na řádek, prázdné řádky mezi funkcemi
+- **ruff** – bleskový linter: najde nepoužité importy, podezřelý kód, porušení stylu (`ruff check .`)
+- **black** / `ruff format` – automaticky zformátuje kód. Žádné hádky o mezery v týmu.
+- **mypy / pyright** – kontrola typů
+Nastav je jednou (v `pyproject.toml`) a nech je běžet automaticky.
+
+=== TEORIE Pravidla čitelného kódu
+- **Jména říkají záměr**: `dny_do_splatnosti` místo `d`, `je_platny_email()` místo `kontrola()`
+- **Funkce dělá jednu věc** a je krátká (ideálně se vejde na obrazovku)
+- **Málo parametrů** – víc než 3–4 → zabal je do dataclass
+- **Brzký návrat** místo vnořených if (guard clause):
+```
+# špatně – "šipka"
+def zpracuj(objednavka):
+    if objednavka:
+        if objednavka.zaplacena:
+            if objednavka.polozky:
+                odesli(objednavka)
+
+# lépe
+def zpracuj(objednavka):
+    if not objednavka or not objednavka.zaplacena:
+        return
+    if not objednavka.polozky:
+        return
+    odesli(objednavka)
+```
+- **Žádná magická čísla**: `if vek >= VEK_DOSPELOSTI:` místo `if vek >= 18:`
+- **Komentáře vysvětlují PROČ**, ne co (co dělá kód, má být vidět z kódu)
+- **DRY** (Don't Repeat Yourself) – stejný kód na 3 místech → funkce
+- **YAGNI** (You Aren't Gonna Need It) – nepiš "pro budoucnost" věci, které teď nikdo nepotřebuje
+
+=== TEORIE SOLID
+Pět principů objektového návrhu. Nejsou to zákony, ale dobrá vodítka:
+- **S – Single Responsibility**: třída má jeden důvod ke změně. `Faktura` počítá částky, `FakturaPdf` ji kreslí, `FakturaUloziste` ukládá.
+- **O – Open/Closed**: přidat novou možnost **přidáním** kódu, ne přepisováním starého. Nový formát exportu = nová třída, ne další `elif` v obří funkci.
+- **L – Liskov Substitution**: potomek musí jít použít všude, kde předek. Když `Ctverec(Obdelnik)` rozbije nastavení šířky a výšky, dědičnost je špatně.
+- **I – Interface Segregation**: menší, konkrétní rozhraní místo jednoho obřího. Tiskárna nemusí umět faxovat.
+- **D – Dependency Inversion**: závisej na **abstrakci** (Protocol), ne na konkrétní třídě. Logika nezná "SQLite", zná "něco, co umí uložit".
+
+=== TEORIE Dependency injection (DI)
+Místo toho, aby si třída své závislosti **vytvářela sama**, dostane je **zvenku** (parametrem):
+```
+# těžko testovatelné – třída si sama vyrobí databázi a čas
+class Upominky:
+    def __init__(self):
+        self.db = SqliteDatabaze("ostra.db")
+    def po_splatnosti(self):
+        return [f for f in self.db.faktury() if f.splatnost < date.today()]
+
+# DI – závislosti přijdou zvenku
+class Upominky:
+    def __init__(self, uloziste: UlozisteFaktur, dnes: Callable[[], date] = date.today):
+        self.uloziste = uloziste
+        self.dnes = dnes
+    def po_splatnosti(self):
+        return [f for f in self.uloziste.faktury() if f.splatnost < self.dnes()]
+
+# v testu: falešné úložiště a pevné datum – žádná databáze, žádný mock
+upominky = Upominky(PametoveUloziste([...]), dnes=lambda: date(2026, 12, 1))
+```
+V Pythonu na DI většinou stačí obyčejné parametry. Velké frameworky (FastAPI `Depends`, Django) mají vlastní mechanismy.
+
+=== UKAZKA Open/Closed a DI v malém
+```
+class CsvExport:
+    def preved(self, radky):
+        return "\n".join(";".join(map(str, r)) for r in radky)
+
+class MarkdownExport:
+    def preved(self, radky):
+        return "\n".join("| " + " | ".join(map(str, r)) + " |" for r in radky)
+
+class Report:
+    def __init__(self, exporter):          #> DI: Report nedělá export sám, dostane "exportér" zvenku.
+        self.exporter = exporter
+    def vytvor(self, data):
+        radky = sorted(data.items(), key=lambda kv: -kv[1])   #> Logika reportu (řazení) je jen tady.
+        return self.exporter.preved(radky)                    #> Formát řeší exportér. Nový formát = nová třída, Report se nemění.
+
+data = {"jídlo": 370, "zábava": 300}
+for exp in [CsvExport(), MarkdownExport()]:
+    print(Report(exp).vytvor(data))
+```
+
+=== TIP Visual Studio: refaktoring a kvalita
+- Označ kus kódu → `Ctrl+.` → **Extract Method** – vytáhne kód do nové funkce.
+- `Ctrl+R, Ctrl+R` – přejmenování všude (bezpečněji než Najít a nahradit).
+- Tools → Options → Text Editor → Python → **Linting**: zapni linter (ruff/pylint/flake8), chyby se ukážou v Error Listu.
+- Code Cleanup / Format Document (`Ctrl+K, Ctrl+D`) před každým commitem.
+
+=== KVIZ Kvíz: čistý kód
+? Co říká Single Responsibility Principle?
+- třída má mít jen jednu metodu
++ třída má mít jeden důvod ke změně
+- program má mít jednu třídu
+- každá funkce má jeden parametr
+! Ukládání, výpočty a zobrazení jsou různé důvody ke změně → různé třídy.
+
+? Proč závislosti předávat zvenku (DI)?
+- je to rychlejší
++ dají se snadno vyměnit, hlavně v testech za falešné
+- Python to vyžaduje
+- kvůli menší spotřebě paměti
+! Třída, která si sama otevírá ostrou databázi, se testuje velmi špatně.
+
+? Co je špatně na `if stav == 3:`?
++ magické číslo – nikdo neví, co 3 znamená; patří tam pojmenovaná konstanta nebo Enum
+- má tam být `is`
+- nic
+- chybí závorky
+! `if stav == Stav.ZAPLACENO:` se čte samo.
+
+? Kdy má komentář smysl?
+- u každého řádku
++ když vysvětluje PROČ je kód takový (obchodní pravidlo, obejití chyby)
+- když popisuje, co dělá print
+- nikdy
+! Co kód dělá, má říkat dobré pojmenování.
+
+? Co dělá nástroj black / ruff format?
+- hledá chyby v logice
++ automaticky jednotně zformátuje kód
+- spouští testy
+- kompiluje Python
+! Formátování pak nikdo neřeší ručně ani v code review.
+
+=== CVICENI Mini-projekt: Refaktoring
+Vezmi svůj nejdelší mini-projekt (třeba evidenci výdajů) a:
+- spusť na něj `ruff check` a oprav nálezy
+- rozděl funkce delší než ~25 řádků
+- odstraň magická čísla a duplicitní kód
+- úložiště předávej do logiky parametrem (DI) a napiš test s falešným úložištěm
+Porovnej starou a novou verzi – která se ti čte líp?

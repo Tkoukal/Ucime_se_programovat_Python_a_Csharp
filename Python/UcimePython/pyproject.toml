@@ -1,0 +1,16 @@
+[project]
+name = "ucime-python"
+version = "1.0.0"
+description = "Učíme se Python – interaktivní kurz v konzoli pro Visual Studio"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["testy"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 130

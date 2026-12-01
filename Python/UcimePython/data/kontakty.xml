@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<kontakty>
+  <kontakt>
+    <jmeno>Jana Nováková</jmeno>
+    <telefon>777 111 222</telefon>
+    <email>jana@example.com</email>
+  </kontakt>
+  <kontakt>
+    <jmeno>Petr Svoboda</jmeno>
+    <telefon>603 333 444</telefon>
+    <email>petr@example.com</email>
+  </kontakt>
+</kontakty>

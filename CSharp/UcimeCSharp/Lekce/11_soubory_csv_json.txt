@@ -1,0 +1,148 @@
+@nazev Soubory, CSV a JSON
+@popis Čtení a zápis textových souborů, CSV s českým formátem čísel, StreamReader/Writer, JSON přes System.Text.Json a kódování.
+@uroven Praxe
+
+=== TEORIE Textové soubory – rychlá cesta
+Statická třída `File` (namespace `System.IO`) umí většinu věcí jedním řádkem:
+```
+string vse = File.ReadAllText("poznamky.txt");
+string[] radky = File.ReadAllLines("data.csv");
+File.WriteAllText("vystup.txt", "Ahoj");            // přepíše
+File.AppendAllText("log.txt", "nový řádek\n");      // připíše na konec
+File.WriteAllLines("seznam.txt", new[] { "a", "b" });
+bool existuje = File.Exists("data.csv");
+File.Copy("a.txt", "b.txt", overwrite: true);
+File.Delete("stary.txt");
+```
+# Velké soubory – po řádcích
+`ReadAllLines` načte celý soubor do paměti. U obřích souborů (GB logy) čti postupně:
+```
+foreach (string radek in File.ReadLines("obri.log"))    // ReadLines = líně, po jednom
+{
+    if (radek.Contains("ERROR")) Console.WriteLine(radek);
+}
+
+using var writer = new StreamWriter("vystup.txt", append: false, Encoding.UTF8);
+writer.WriteLine("první");
+writer.WriteLine("druhý");
+```
+# Cesty
+- Relativní cesta (`"data.csv"`) se počítá od **pracovní složky** – při spuštění z VS je to `bin\Debug\net8.0\`. Soubory s daty proto v projektu nastav: Properties → **Copy to Output Directory = Copy if newer**.
+- Cestu skládej `Path.Combine(slozka, "data.csv")` – nikdy ručně přes `+ "\\"`.
+- `@"C:\Data\soubor.txt"` – verbatim string, nemusíš zdvojovat lomítka.
+
+=== TEORIE CSV a česká čísla
+CSV = "comma separated values". Excel v češtině ale ukládá s oddělovačem **středník** a desetinnou **čárkou**:
+```
+Nazev;Kategorie;Cena;Skladem
+Jablko;Ovoce;4,90;120
+```
+```
+var cz = CultureInfo.GetCultureInfo("cs-CZ");
+var produkty = new List<Produkt>();
+foreach (var radek in File.ReadLines("produkty.csv").Skip(1))     // Skip(1) = přeskoč hlavičku
+{
+    if (string.IsNullOrWhiteSpace(radek)) continue;
+    string[] s = radek.Split(';');
+    produkty.Add(new Produkt(s[0], s[1], decimal.Parse(s[2], cz), int.Parse(s[3])));
+}
+```
+! `decimal.Parse("4,90")` bez kultury dopadne jinak na českém a anglickém Windows! Vždy uveď kulturu: `cs-CZ` pro české soubory, `CultureInfo.InvariantCulture` pro "počítačové" formáty (JSON, XML, tečka).
+! Pozor na hodnoty, které obsahují oddělovač nebo uvozovky ("Novák; Jan"). Na vážnou práci s CSV použij knihovnu **CsvHelper** (NuGet).
+
+# Kódování
+Čeština potřebuje **UTF-8**. Starší soubory z Windows bývají ve **Windows-1250** – poznáš je podle rozsypaných znaků (Ä›). V .NET 8 je načteš po registraci: `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); Encoding.GetEncoding(1250)`.
+
+=== TEORIE JSON
+JSON je dnes nejrozšířenější formát pro data (web API, konfigurace). .NET má vestavěný `System.Text.Json`:
+```
+using System.Text.Json;
+
+var p = new Produkt("Káva", "Nápoje", 129.5m, 3);
+string json = JsonSerializer.Serialize(p, new JsonSerializerOptions { WriteIndented = true });
+// { "Nazev": "K\u00E1va", "Kategorie": "N\u00E1poje", "Cena": 129.5, "Skladem": 3 }
+
+Produkt? zpet = JsonSerializer.Deserialize<Produkt>(json);
+
+// seznam do souboru a zpět
+File.WriteAllText("produkty.json", JsonSerializer.Serialize(seznam));
+var nacteno = JsonSerializer.Deserialize<List<Produkt>>(File.ReadAllText("produkty.json"));
+```
+- Čeština se ve výchozím stavu escapuje (`\u00E1`). Je to platné JSON. Pro čitelnost: `Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping`.
+- Atributy: `[JsonPropertyName("price")]` přejmenuje klíč, `[JsonIgnore]` vynechá vlastnost.
+- Tahle aplikace si tak ukládá tvůj postup – podívej se do `Engine/Postup.cs`.
+
+=== UKAZKA Načtení CSV řádek po řádku
+```
+var cz = CultureInfo.GetCultureInfo("cs-CZ");
+var radky = File.ReadAllLines("produkty.csv");
+decimal celkem = 0;
+foreach (var r in radky.Skip(1))
+{
+    var s = r.Split(';');
+    celkem += decimal.Parse(s[2], cz) * int.Parse(s[3]);
+}
+Console.WriteLine($"Hodnota skladu: {celkem:N2} Kč");
+```
+> 1 | cz=cs-CZ | | Kultura, podle které se budou číst čísla s desetinnou čárkou.
+> 2 | radky=[3 řádky: hlavička, Jablko…, Rohlík…] | | Celý soubor jako pole řádků (pro ukázku jen 3 řádky).
+> 3 | celkem=0 | | Sčítačka.
+> 4 | r="Jablko␣Ovoce␣4,90␣120" (␣ = středník) | | `Skip(1)` přeskočil hlavičku, začínáme prvním datovým řádkem.
+> 6 | s=["Jablko", "Ovoce", "4,90", "120"] | | Rozdělení podle středníku.
+> 7 | celkem=588,00 | | "4,90" → 4.90 (díky cs-CZ), "120" → 120. 4.90 × 120 = 588.
+> 4 | r="Rohlík␣Pečivo␣3,50␣200" | | Další řádek.
+> 7 | celkem=1288,00 | | 3.50 × 200 = 700, celkem 1288.
+> 9 | celkem=1288,00 | Hodnota skladu: 1 288,00 Kč | Formát `N2` = oddělovač tisíců a 2 desetinná místa.
+
+=== TIP Visual Studio: soubory v projektu
+- Přidání datového souboru: pravým na projekt → Add → Existing Item. V okně **Properties** (F4) nastav **Copy to Output Directory**.
+- **View → Other Windows → Terminal** = PowerShell přímo ve VS. Zkus `ls bin\Debug\net8.0\Data`.
+- Pravým na projekt → **Open Folder in File Explorer**.
+- Soubor s daty otevřeš ve VS a uvidíš ho i s kódováním: File → Save As → šipka u Save → **Save with Encoding**.
+- JSON: Edit → **Paste Special → Paste JSON As Classes** – vloží C# třídy podle JSON ze schránky!
+
+=== KVIZ Kvíz: soubory
+? Program hledá "data.csv" a hlásí FileNotFoundException, přitom soubor v projektu je. Nejčastější příčina?
+- soubor je moc velký
++ soubor se nekopíruje do výstupní složky (Copy to Output Directory)
+- CSV nejde číst v C#
+- chybí using
+! Relativní cesta se hledá vedle .exe v bin\Debug\… – soubor tam musí být zkopírovaný.
+
+? Jak správně převedeš "4,90" z českého CSV na decimal?
+- decimal.Parse("4,90")
++ decimal.Parse("4,90", CultureInfo.GetCultureInfo("cs-CZ"))
+- (decimal)"4,90"
+- int.Parse("4,90")
+! Bez kultury výsledek závisí na nastavení Windows – na anglickém by vyšlo 490!
+
+? Který způsob je vhodný pro soubor 5 GB?
+- File.ReadAllText
+- File.ReadAllLines
++ File.ReadLines v foreach
+- zkopírovat do stringu
+! ReadLines čte postupně, v paměti je vždy jen jeden řádek.
+
+? K čemu je `using var writer = new StreamWriter(...)`?
++ soubor se automaticky zavře na konci bloku, i při výjimce
+- zrychlí zápis
+- importuje namespace
+- zapíše soubor zašifrovaně
+! using volá Dispose() – data se vyprázdní na disk a soubor se uvolní.
+
+? Co udělá `JsonSerializer.Deserialize<List<Produkt>>(json)`?
+- převede seznam na JSON text
++ převede JSON text na seznam produktů
+- uloží JSON do souboru
+- zkontroluje syntaxi JSON
+! Serialize = objekt → text, Deserialize = text → objekt.
+
+=== CVICENI Soubory, CSV a JSON
+@soubor Cviceni/Cv11_Soubory.cs
+@kontrola 11
+Počítání řádků, načtení a uložení CSV (s českými čísly), log přes AppendAllText, JSON tam a zpět a počítání chybných řádků v pokaženém CSV.
+Data najdeš v Solution Exploreru ve složce `Data`.
+
+=== CVICENI Mini-projekt: Evidence výdajů
+Dokonči evidenci: načti `Data/vydaje.csv`, vypiš tabulku a součty podle kategorií a měsíců, přidej výdaj (s validací data a částky), ulož zpět do CSV a exportuj přehled do JSON.
+Vzor: menu → 6) Projekty → 6.

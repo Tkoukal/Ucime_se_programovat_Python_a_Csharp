@@ -1,0 +1,138 @@
+@nazev Závěrečný projekt: Domácí účetnictví
+@popis Spojíš všechno dohromady: návrh, model, databáze, testy, GUI i export. Projekt na úrovni začínajícího mediora, který se dá ukázat v portfoliu.
+@uroven Směr medior
+
+=== TEORIE Zadání
+Vytvoř aplikaci **Domácí účetnictví** pro evidenci příjmů a výdajů domácnosti.
+# Funkce (povinné)
+- přidat / upravit / smazat transakci (datum, částka, kategorie, popis, příjem/výdaj)
+- přehled transakcí s filtrem (měsíc, kategorie, text) a řazením
+- měsíční souhrn: příjmy, výdaje, zůstatek, výdaje podle kategorií
+- **import** z CSV banky (s ošetřením chybných řádků a duplicit) a **export** do CSV
+- **rozpočet** na kategorii a upozornění při překročení
+# Technicky
+- data v **SQLite** (sqlite3 nebo SQLAlchemy)
+- logika oddělená od GUI (model / služby / úložiště)
+- GUI v tkinteru (nebo PySide6), konzolová verze jako bonus
+- **pytest** testy logiky (aspoň 15), úložiště testované nad `:memory:`
+- type hints, ruff bez chyb, logování do souboru
+- Git s rozumnými commity, README s popisem a screenshotem
+
+=== TEORIE Doporučená architektura
+```
+ucetnictvi/
+  pyproject.toml
+  README.md
+  ucetnictvi/
+    __init__.py
+    model.py          # @dataclass Transakce, Kategorie, enum Typ (PRIJEM/VYDAJ)
+    uloziste.py       # Protocol UlozisteTransakci + SqliteUloziste
+    sluzby.py         # Ucetnictvi: pridej, souhrn_mesice, kontrola_rozpoctu…
+    importy.py        # import/export CSV
+    gui/
+      hlavni_okno.py
+      dialog_transakce.py
+    main.py
+  tests/
+    test_sluzby.py
+    test_importy.py
+    test_uloziste.py
+```
+- **model** nezná nic jiného
+- **sluzby** závisí na **Protocolu** úložiště (DI) → testuješ s pamětí
+- **GUI** volá jen služby, nikdy SQL
+- peníze ukládej jako **celé haléře** (int) nebo `Decimal`, ne float
+
+=== UKAZKA Jádro služby s DI
+```
+from dataclasses import dataclass
+from datetime import date
+
+@dataclass
+class Transakce:
+    datum: date
+    castka_hal: int        # v haléřích – žádné chyby zaokrouhlení
+    kategorie: str
+
+class PametoveUloziste:
+    def __init__(self):
+        self.data = []
+    def pridej(self, t):
+        self.data.append(t)
+    def vse(self):
+        return list(self.data)
+
+class Ucetnictvi:
+    def __init__(self, uloziste):                 #> Služba dostane úložiště zvenku – v testu paměťové, v aplikaci SQLite.
+        self.uloziste = uloziste
+    def pridej(self, t):
+        if t.castka_hal == 0:
+            raise ValueError("Částka nesmí být nulová.")   #> Pravidla hlídá služba, ne GUI.
+        self.uloziste.pridej(t)
+    def bilance(self, rok, mesic):
+        return sum(t.castka_hal for t in self.uloziste.vse() if (t.datum.year, t.datum.month) == (rok, mesic))
+
+u = Ucetnictvi(PametoveUloziste())
+u.pridej(Transakce(date(2026, 12, 1), 3_500_000, "výplata"))
+u.pridej(Transakce(date(2026, 12, 3), -84_550, "jídlo"))
+print(f"Bilance: {u.bilance(2026, 12) / 100:.2f} Kč")   #> Na koruny převádíme až při zobrazení.
+```
+
+=== TEORIE Postup krok za krokem
+- 1) **Model a služby + testy** (bez GUI, bez databáze – paměťové úložiště)
+- 2) **SQLite úložiště** + jeho testy nad `:memory:`
+- 3) **Import/export CSV** + testy s `tmp_path` (chybné řádky, duplicity, česká čísla)
+- 4) **Konzolové menu** – rychlé ověření celé aplikace
+- 5) **GUI**: hlavní okno s Treeview, dialog pro transakci, souhrn, menu Soubor (import/export)
+- 6) **Rozpočty** a upozornění
+- 7) logování, ruff, README, .exe přes PyInstaller
+Po každém kroku **commit**. Když se zasekneš, vrať se k lekci, Kuchařce (hlavní menu → 5) nebo ukázkovým programům (menu → 6 a 7).
+
+=== TEORIE Co dál – cesta k mediorovi
+Po dokončení kurzu umíš to, co se čeká od juniora, a máš základy mediora. Další směry:
+- **Web backend**: FastAPI/Django + PostgreSQL + Docker
+- **Data**: pandas, numpy, Jupyter, vizualizace (matplotlib, plotly)
+- **Automatizace**: skripty pro Windows/Office (openpyxl, python-docx, pywin32), Playwright
+- **Frontend a JavaScript**: HTML, CSS, JavaScript/TypeScript – tahle aplikace je připravená na další jazyky
+- **Návrhové vzory**: Repository, Strategy, Factory, Observer (kniha "Head First Design Patterns")
+- **Čtení cizího kódu**: projdi open-source projekty na GitHubu, zkus opravit malé "good first issue"
+Nejlepší učení: **stavěj vlastní projekty**, které sám používáš.
+
+=== KVIZ Závěrečný kvíz
+? Proč ukládat peníze v haléřích (int) nebo Decimal, a ne ve float?
++ float má zaokrouhlovací chyby, u peněz nepřípustné
+- int je rychlejší na zobrazení
+- SQLite neumí float
+- float neumí záporná čísla
+! 0.1 + 0.2 = 0.30000000000000004 – v účetnictví nepřijatelné.
+
+? Kde má být pravidlo "částka nesmí být nulová"?
+- v GUI u tlačítka Uložit
+- v SQL dotazu
++ ve službě (logice) – platí pak pro GUI, import i konzoli
+- v README
+! Pravidla v GUI se při importu z CSV obejdou.
+
+? Jak otestovat službu, která potřebuje úložiště, bez skutečné databáze?
+- nejde to
++ předat jí paměťové/falešné úložiště (DI)
+- zakomentovat ukládání
+- testovat jen ručně
+! Díky Protocolu stačí jiná implementace se stejnými metodami.
+
+? V jakém pořadí je nejlepší projekt stavět?
+- nejdřív GUI, pak logika
++ model a logika s testy, pak úložiště, pak rozhraní
+- všechno najednou v jednom souboru
+- nejdřív .exe, pak kód
+! Logika je jádro – GUI je jen jedno z rozhraní nad ní.
+
+=== CVICENI Závěrečný projekt
+Postav **Domácí účetnictví** podle zadání. Začni novým projektem ve Visual Studiu (File → New → Project → **Python Application**) a hned založ Git repozitář.
+Kontrolní seznam hotového projektu:
+- [ ] všechny povinné funkce
+- [ ] aspoň 15 testů, všechny zelené v Test Exploreru
+- [ ] ruff bez chyb, type hints
+- [ ] README s návodem a screenshotem
+- [ ] .exe, které jde spustit na jiném počítači
+Hotovo? Gratuluju – tohle je projekt, který můžeš ukázat na pohovoru. 🎉

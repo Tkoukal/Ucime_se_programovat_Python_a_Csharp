@@ -1,0 +1,172 @@
+@nazev Výjimky a obrana proti špatnému vstupu
+@popis try / catch / finally, TryParse, vyhazování výjimek, vlastní výjimky, using a nejčastější typy výjimek v .NET.
+@uroven Pokročilé základy
+
+=== TEORIE Co je výjimka
+**Výjimka (exception)** je objekt, který říká "tady se stalo něco, s čím si neumím poradit". Když ji nikdo nezachytí, program **spadne** a vypíše chybu se **stack trace** (kde se to stalo).
+
+# Nejčastější výjimky – nauč se je poznat
+| výjimka                        | typická příčina
+| `NullReferenceException`       | voláš něco na proměnné, která je `null`
+| `IndexOutOfRangeException`     | index mimo pole (třeba `pole[pole.Length]`)
+| `ArgumentOutOfRangeException`  | totéž u Listu / Substring, nebo neplatný argument
+| `FormatException`              | `int.Parse("abc")`
+| `InvalidCastException`         | špatné přetypování
+| `DivideByZeroException`        | celočíselné dělení nulou
+| `KeyNotFoundException`         | neexistující klíč ve slovníku
+| `FileNotFoundException`        | soubor neexistuje
+| `UnauthorizedAccessException`  | nemáš práva k souboru/složce
+| `InvalidOperationException`    | operace teď nedává smysl (prázdná kolekce, změna během foreach)
+
+# Zachycení: try / catch / finally
+```
+try
+{
+    int cislo = int.Parse(vstup);
+    Console.WriteLine(100 / cislo);
+}
+catch (FormatException)
+{
+    Console.WriteLine("To není číslo.");
+}
+catch (DivideByZeroException ex)
+{
+    Console.WriteLine($"Nulou nelze dělit: {ex.Message}");
+}
+finally
+{
+    Console.WriteLine("Tohle proběhne VŽDY (i při chybě).");
+}
+```
+- Catch bloky se zkoušejí **shora** – konkrétní výjimky dej nahoru, obecné `Exception` dolů.
+- `finally` se používá na úklid (zavřít soubor, spojení…).
+- `catch (Exception ex) when (ex is IOException)` – filtr výjimek.
+
+=== TEORIE Prevence je lepší než léčba
+Výjimky jsou na **nečekané** situace. Špatný vstup od uživatele je **očekávaný** – ošetři ho bez výjimek:
+```
+Console.Write("Zadej věk: ");
+while (!int.TryParse(Console.ReadLine(), out int vek) || vek < 0)
+{
+    Console.Write("Neplatné, zkus znovu: ");
+}
+```
+# Vyhazování výjimek (throw)
+Vlastní kód by měl **odmítnout** nesmyslná data hned na vstupu (tzv. guard clauses):
+```
+public void NastavVek(int vek)
+{
+    if (vek < 0 || vek > 150)
+        throw new ArgumentOutOfRangeException(nameof(vek), "Věk musí být 0–150.");
+    _vek = vek;
+}
+ArgumentNullException.ThrowIfNull(zakaznik);   // moderní zkratka
+```
+# Vlastní výjimka
+```
+public class NedostatekPenezException : Exception
+{
+    public NedostatekPenezException(string zprava) : base(zprava) { }
+}
+```
+# using – automatický úklid
+```
+using var soubor = new StreamWriter("log.txt");
+soubor.WriteLine("ahoj");
+// na konci bloku se soubor sám zavře (i při výjimce) = schované try/finally
+```
+
+! Nikdy nepiš prázdný `catch { }` – "spolkneš" chybu a pak hodiny hledáš, proč program nedělá, co má. Když chybu chytáš, aspoň ji zaloguj.
+! `throw;` (bez ex) znovu vyhodí výjimku a zachová stack trace. `throw ex;` ho smaže.
+
+=== UKAZKA Cesta výjimky programem
+```
+try
+{
+    Console.WriteLine("Start");
+    int x = int.Parse("12a");
+    Console.WriteLine("Tohle se nevypíše");
+}
+catch (FormatException ex)
+{
+    Console.WriteLine("Chyba: " + ex.Message);
+}
+finally
+{
+    Console.WriteLine("Úklid");
+}
+Console.WriteLine("Program běží dál");
+```
+> 3 | | Start | Vstupujeme do bloku `try`. První řádek proběhne normálně.
+> 4 | | | `int.Parse("12a")` – text není platné číslo → vznikne **FormatException**. Provádění try bloku se **okamžitě přeruší**.
+> 7 | ex=FormatException | | Hledá se `catch`, který na typ výjimky pasuje. FormatException → máme ho! Řádek 5 se **přeskočil**.
+> 9 | ex.Message="The input string '12a' was not in a correct format." | Chyba: The input string '12a' was not in a correct format. | V `ex.Message` je popis chyby, v `ex.StackTrace` místo vzniku.
+> 13 | | Úklid | `finally` proběhne vždy – s chybou i bez ní.
+> 15 | | Program běží dál | Výjimka byla zpracována, program nespadl a pokračuje.
+
+=== TIP Visual Studio: výjimky v debuggeru
+- Když výjimka nastane při F5, VS se zastaví **přesně na řádku**, kde vznikla, a ukáže okno **Exception Unhandled** s typem a zprávou. Klikni "View Details" → uvidíš InnerException a StackTrace.
+- V okně **Locals** je speciální proměnná `$exception`.
+- **Debug → Windows → Exception Settings** (Ctrl+Alt+E): zaškrtni "Common Language Runtime Exceptions" a debugger se zastaví i u výjimek, které **někdo chytá** – skvělé, když ti něco potichu "nefunguje".
+- Okno **Output** (Ctrl+Alt+O) vypisuje "Exception thrown: …" u každé výjimky, i chycené.
+
+=== KVIZ Kvíz: výjimky
+? Kdy se provede blok `finally`?
+- jen když nastala výjimka
+- jen když nenastala výjimka
++ vždycky
+- jen když není catch
+! finally slouží k úklidu, proto proběhne v každém případě.
+
+? Jaká výjimka nastane?
+```
+string jmeno = null;
+Console.WriteLine(jmeno.Length);
+```
+- ArgumentNullException
++ NullReferenceException
+- FormatException
+- nic, vypíše 0
+! Na `null` nelze volat metody ani vlastnosti. Obrana: `jmeno?.Length ?? 0` nebo kontrola `if (jmeno != null)`.
+
+? Uživatel zadává číslo. Co je nejlepší?
+- int.Parse v try/catch
++ int.TryParse a podmínka
+- Convert.ToInt32 bez ošetření
+- prázdný catch
+! Chybný vstup je očekávaný – TryParse ho ošetří bez drahé výjimky a čitelněji.
+
+? Najdi problém:
+```
+try { UlozData(); }
+catch { }
+```
+- chybí finally
++ chyba se potichu spolkne a nikdo se o ní nedozví
+- catch musí mít typ
+- nic, je to správně
+! Prázdný catch skrývá chyby. Minimálně chybu zaloguj nebo zobraz uživateli.
+
+? Pořadí catch bloků – co je správně?
+- catch (Exception) první, pak catch (FormatException)
++ catch (FormatException) první, pak catch (Exception)
+- na pořadí nezáleží
+- víc catch bloků nejde
+! Konkrétnější výjimky musí být nahoře. Opačné pořadí kompilátor ani nepřeloží (druhý catch by byl nedosažitelný).
+
+? Co dělá `throw;` uvnitř catch?
++ znovu vyhodí stejnou výjimku i s původním stack trace
+- ukončí program
+- vymaže výjimku
+- vyhodí novou prázdnou výjimku
+! Používá se, když chceš chybu zalogovat, ale nechat ji letět dál.
+
+=== CVICENI Výjimky
+@soubor Cviceni/Cv07_Vyjimky.cs
+@kontrola 7
+TryParse, vyhazování výjimek (DivideByZero, ArgumentOutOfRange), čtení souboru se zachycením jen konkrétní výjimky, finally a vlastní výjimka.
+Pozor na `NactiPrvniRadek`: kontrola ověřuje, že chytáš **jen** FileNotFoundException – jiné chyby musí propadnout dál.
+
+=== CVICENI Mini-projekt: Neprůstřelná kalkulačka
+Vezmi svou kalkulačku a udělej ji **odolnou**: ať uživatel napíše cokoli (písmena, prázdný řádek, obří číslo), program nesmí spadnout. Zkus ho schválně rozbít!
+Vzor metody na bezpečné čtení čísla najdeš v `Projekty/Katalog.cs` → `NactiCislo`.

@@ -1,0 +1,147 @@
+@nazev Async a web API
+@popis HTTP a REST, volání API (requests/httpx), JSON, asyncio a await, a vlastní jednoduché API ve FastAPI.
+@uroven Směr medior
+
+=== TEORIE HTTP a REST v kostce
+Skoro všechny aplikace dnes komunikují přes **HTTP**. Klient pošle **požadavek** (request), server vrátí **odpověď** (response).
+- **metoda**: `GET` (čti), `POST` (vytvoř), `PUT`/`PATCH` (uprav), `DELETE` (smaž)
+- **URL**: `https://api.example.com/ukoly/5?hotovo=true`
+- **hlavičky** (headers): `Content-Type: application/json`, `Authorization: Bearer <token>`
+- **tělo** (body): data, nejčastěji JSON
+- **stavový kód**: `200 OK`, `201 Created`, `204 No Content`, `400 Bad Request`, `401 Unauthorized`, `404 Not Found`, `500 Internal Server Error`
+
+**REST API** = server zpřístupní data jako "zdroje" na URL a pracuje se s nimi HTTP metodami.
+
+=== TEORIE Volání API v Pythonu
+Standardní knihovna má `urllib`, ale všichni používají balíček **requests** (`pip install requests`):
+```
+import requests
+odpoved = requests.get("https://api.example.com/ukoly", params={"hotovo": "false"}, timeout=10)
+odpoved.raise_for_status()           # při 4xx/5xx vyhodí výjimku
+ukoly = odpoved.json()               # JSON → Python seznam/slovník
+
+nova = requests.post("https://api.example.com/ukoly",
+                     json={"text": "Nakoupit"}, timeout=10)
+print(nova.status_code)              # 201
+```
+! Vždycky nastav **timeout**. Bez něj může program čekat na mrtvý server donekonečna.
+! API klíče a hesla **nepiš do kódu** (skončí v Gitu). Dej je do proměnné prostředí: `os.environ["API_KLIC"]`, nebo do souboru `.env`, který je v `.gitignore`.
+
+# Chyby sítě
+Síť selhává běžně. Chytej `requests.RequestException` (rodič všech síťových chyb), zobraz rozumnou hlášku a zvaž opakování.
+
+=== TEORIE asyncio – čekání bez blokování
+Když program čeká na síť nebo disk, procesor se fláká. **Asynchronní** kód umí během čekání dělat něco jiného – třeba stáhnout 10 stránek **najednou** místo postupně.
+```
+import asyncio
+
+async def stahni(nazev, sekund):          # async def = korutina
+    print(f"začínám {nazev}")
+    await asyncio.sleep(sekund)           # await = "tady čekám, mezitím ať běží jiní"
+    return f"{nazev} hotovo"
+
+async def main():
+    vysledky = await asyncio.gather(      # spustí všechny NAJEDNOU
+        stahni("A", 2), stahni("B", 1), stahni("C", 1))
+    print(vysledky)                       # trvá ~2 s, ne 4 s
+
+asyncio.run(main())
+```
+- `await` jde použít jen uvnitř `async def`
+- pro HTTP s async použij **httpx** (`async with httpx.AsyncClient() as klient: await klient.get(url)`) nebo **aiohttp** – `requests` async neumí
+- async pomáhá u **čekání** (I/O). Na těžké výpočty nepomůže – tam `multiprocessing`.
+
+=== UKAZKA async krok za krokem
+```
+import asyncio
+
+async def uvar(co, minut):
+    print(f"Začínám: {co}")
+    await asyncio.sleep(minut / 100)      #> `await` = při čekání se pustí ke slovu jiná korutina. Sleduj, jak se střídají.
+    print(f"Hotovo: {co}")
+    return co
+
+async def main():
+    hotove = await asyncio.gather(uvar("rýže", 3), uvar("omáčka", 1))   #> `gather` spustí obě vaření současně.
+    print("Na stole:", hotove)            #> Omáčka byla hotová dřív, ale výsledky jsou v pořadí, jak jsme je zadali.
+
+asyncio.run(main())                       #> `asyncio.run` spustí smyčku událostí a hlavní korutinu.
+```
+
+=== TEORIE Vlastní API ve FastAPI
+**FastAPI** je moderní framework na tvorbu API (`pip install fastapi uvicorn`):
+```
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+ukoly: list[dict] = []
+
+class NovyUkol(BaseModel):          # validace vstupu zadarmo
+    text: str
+
+@app.get("/ukoly")
+def seznam():
+    return ukoly
+
+@app.post("/ukoly", status_code=201)
+def pridej(ukol: NovyUkol):
+    zaznam = {"id": len(ukoly) + 1, "text": ukol.text, "hotovo": False}
+    ukoly.append(zaznam)
+    return zaznam
+
+@app.get("/ukoly/{id}")
+def detail(id: int):
+    for u in ukoly:
+        if u["id"] == id:
+            return u
+    raise HTTPException(404, "Úkol neexistuje")
+```
+Spuštění: `uvicorn api:app --reload`, pak v prohlížeči `http://127.0.0.1:8000/docs` – **automatická dokumentace**, kde API rovnou vyzkoušíš.
+Další populární frameworky: **Flask** (jednodušší, starší), **Django** (velký, i s HTML stránkami, administrací a databází).
+
+=== TIP Visual Studio: webové projekty a ladění API
+- File → New → Project → hledej "Python" – šablony **Flask**, **Django**, **Bottle** Web Project.
+- Do API handleru dej breakpoint, spusť server přes F5 a pošli požadavek z `/docs` – debugger se zastaví.
+- Na ruční testování API se hodí soubor `.http` (VS ho umí od verze 2022 17.5): napíšeš `GET http://localhost:8000/ukoly` a klikneš **Send Request**.
+
+=== KVIZ Kvíz: web a async
+? Jaký stavový kód znamená "nenalezeno"?
+- 200
+- 201
++ 404
+- 500
+! 2xx = úspěch, 4xx = chyba klienta (404 nenalezeno, 400 špatný požadavek, 401 nepřihlášen), 5xx = chyba serveru.
+
+? Proč u requests.get nastavit timeout?
+- zrychlí stahování
++ jinak může program čekat na neodpovídající server donekonečna
+- server to vyžaduje
+- kvůli kódování
+! requests ve výchozím stavu čeká bez limitu.
+
+? Kde má být uložený API klíč?
+- přímo v kódu, ať je to jednoduché
+- v komentáři
++ v proměnné prostředí nebo v .env souboru mimo Git
+- v requirements.txt
+! Cokoli v kódu skončí v Gitu a může uniknout.
+
+? Co dělá `await`?
++ počká na výsledek a během čekání nechá běžet jiné korutiny
+- zastaví celý program
+- spustí nové vlákno
+- převede funkci na synchronní
+! To je celý smysl async – čekání bez blokování.
+
+? Pomůže async u výpočtu milionu prvočísel?
+- ano, výrazně
++ ne, async pomáhá u čekání na I/O, ne u výpočtů
+- ano, pokud použiju gather
+- jen na Windows
+! Na výpočty multiprocessing (více procesorových jader).
+
+=== CVICENI Mini-projekt: Počasí z API
+Napiš program, který stáhne počasí z veřejného API **Open-Meteo** (bez registrace): `https://api.open-meteo.com/v1/forecast?latitude=50.08&longitude=14.42&current_weather=true`. Vypiš teplotu a vítr. Ošetři výpadek sítě (`requests.RequestException`) a timeout.
+Bonus: stáhni počasí pro 5 měst **najednou** přes `httpx.AsyncClient` a `asyncio.gather` a změř, o kolik je to rychlejší.
+Bonus 2: udělej si vlastní FastAPI s úkoly podle teorie výše a vyzkoušej ho v `/docs`.

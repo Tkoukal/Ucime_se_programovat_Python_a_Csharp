@@ -1,0 +1,65 @@
+{
+  "Vygenerovano": "2026-12-01T06:14:04.2859574+00:00",
+  "Prehled": {
+    "Jídlo": 1897.30,
+    "Doprava": 1750.00,
+    "Zábava": 1110.00,
+    "Bydlení": 1450.00
+  },
+  "Vydaje": [
+    {
+      "Datum": "2026-11-02T00:00:00",
+      "Kategorie": "Jídlo",
+      "Popis": "Nákup Albert",
+      "Castka": 845.50
+    },
+    {
+      "Datum": "2026-11-03T00:00:00",
+      "Kategorie": "Doprava",
+      "Popis": "Jízdenka MHD",
+      "Castka": 550.00
+    },
+    {
+      "Datum": "2026-11-05T00:00:00",
+      "Kategorie": "Zábava",
+      "Popis": "Kino",
+      "Castka": 220.00
+    },
+    {
+      "Datum": "2026-11-09T00:00:00",
+      "Kategorie": "Jídlo",
+      "Popis": "Pizza",
+      "Castka": 289.00
+    },
+    {
+      "Datum": "2026-11-12T00:00:00",
+      "Kategorie": "Bydlení",
+      "Popis": "Elektřina",
+      "Castka": 1450.00
+    },
+    {
+      "Datum": "2026-11-15T00:00:00",
+      "Kategorie": "Jídlo",
+      "Popis": "Nákup Lidl",
+      "Castka": 612.30
+    },
+    {
+      "Datum": "2026-11-20T00:00:00",
+      "Kategorie": "Zábava",
+      "Popis": "Koncert",
+      "Castka": 890.00
+    },
+    {
+      "Datum": "2026-11-28T00:00:00",
+      "Kategorie": "Doprava",
+      "Popis": "Benzín",
+      "Castka": 1200.00
+    },
+    {
+      "Datum": "2026-12-01T00:00:00",
+      "Kategorie": "Jídlo",
+      "Popis": "Oběd",
+      "Castka": 150.50
+    }
+  ]
+}

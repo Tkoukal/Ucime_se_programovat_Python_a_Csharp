@@ -1,0 +1,153 @@
+@nazev Podmínky a rozhodování
+@popis if / else, porovnávání, logické operátory && || !, switch a ternární operátor.
+@uroven Základy
+
+=== TEORIE Podmínka if / else
+Program se často musí rozhodnout: "když platí X, udělej A, jinak B".
+```
+if (teplota > 25)
+{
+    Console.WriteLine("Je horko");
+}
+else if (teplota > 10)
+{
+    Console.WriteLine("Je příjemně");
+}
+else
+{
+    Console.WriteLine("Je zima");
+}
+```
+- Podmínky se vyhodnocují **shora** – provede se **jen první** větev, která platí.
+- `else` je nepovinné.
+- Složené závorky `{ }` piš vždycky, i u jednoho příkazu – předejdeš chybám.
+
+# Porovnání
+`==` rovná se (POZOR: dvě rovnítka!), `!=` nerovná se, `<`, `>`, `<=`, `>=`
+
+# Logické operátory
+- `&&` = A ZÁROVEŇ (obojí musí platit)
+- `||` = NEBO (stačí jedno)
+- `!` = NEGACE (obrátí true/false)
+```
+if (vek >= 18 && maObcanku) { ... }
+if (jeVikend || jeSvatek) { ... }
+if (!jePrihlasen) { ... }
+```
+C# vyhodnocuje "zkráceně": u `a && b` se `b` vůbec nevyhodnotí, když `a` je false. Proto funguje `if (text != null && text.Length > 0)`.
+
+=== UKAZKA Které větve se provedou?
+```
+int body = 72;
+string znamka;
+if (body >= 90)
+    znamka = "výborně";
+else if (body >= 70)
+    znamka = "chvalitebně";
+else
+    znamka = "nic moc";
+Console.WriteLine(znamka);
+```
+> 1 | body=72 | | Máme 72 bodů.
+> 2 | body=72; znamka=(nepřiřazeno) | | Deklarace bez hodnoty. Kompilátor si ohlídá, že ji před použitím nastavíme.
+> 3 | body=72; znamka=(nepřiřazeno) | | `72 >= 90`? **false** → první větev přeskočíme.
+> 5 | body=72; znamka=(nepřiřazeno) | | `72 >= 70`? **true** → vstoupíme do této větve.
+> 6 | body=72; znamka="chvalitebně" | | Uložíme výsledek. Zbytek řetězu `else` se **přeskočí** – nic dalšího se už netestuje.
+> 9 | body=72; znamka="chvalitebně" | chvalitebně | Vypíšeme.
+
+=== TEORIE switch a ternární operátor
+Když porovnáváš jednu hodnotu s mnoha možnostmi, je přehlednější `switch`:
+```
+// klasický switch
+switch (den)
+{
+    case 6:
+    case 7:
+        Console.WriteLine("Víkend");
+        break;              // break je povinný!
+    default:
+        Console.WriteLine("Všední den");
+        break;
+}
+
+// moderní switch VÝRAZ (vrací hodnotu)
+string nazev = den switch
+{
+    1 => "pondělí",
+    2 => "úterý",
+    6 or 7 => "víkend",
+    > 7 => "neplatný",
+    _ => "jiný den"         // _ = vše ostatní
+};
+```
+**Ternární operátor** = krátký if, který vrací hodnotu:
+```
+string text = vek >= 18 ? "dospělý" : "dítě";
+```
+
+=== TIP Visual Studio: přehled a refaktoring
+- Napiš `if` a dvakrát `Tab` – vloží se kostra podmínky.
+- Napiš `switch`, Tab Tab, napiš proměnnou typu enum a Enter – VS doplní všechny `case`.
+- Na `if` se objeví žárovička (Ctrl+.) → "Convert to conditional expression" převede jednoduchý if na `? :`.
+- `Ctrl+M, Ctrl+M` sbalí/rozbalí blok kódu.
+
+=== KVIZ Kvíz: podmínky
+? Co vypíše kód?
+```
+int x = 15;
+if (x > 10) Console.WriteLine("A");
+else if (x > 5) Console.WriteLine("B");
+else Console.WriteLine("C");
+```
++ A
+- A a B
+- B
+- C
+! Provede se jen PRVNÍ splněná větev. 15 > 10 platí, takže se zbytek přeskočí.
+
+? Kdy platí `a > 0 || b > 0`?
+- jen když jsou obě čísla kladná
++ když je kladné aspoň jedno z nich
+- nikdy
+- když jsou obě záporná
+! `||` = NEBO. Stačí jedna pravdivá strana.
+
+? Najdi chybu:
+```
+if (heslo = "tajne")
+{
+    Console.WriteLine("OK");
+}
+```
+- chybí else
++ použito = (přiřazení) místo == (porovnání)
+- string nelze porovnávat
+- chybí středník za podmínkou
+! `=` přiřazuje, `==` porovnává. C# naštěstí takovou chybu nepřeloží (výsledek přiřazení stringu není bool).
+
+? Co udělá `string s = n % 2 == 0 ? "sudé" : "liché";` pro n = 7?
+- s = "sudé"
++ s = "liché"
+- chyba kompilace
+- s = true
+! 7 % 2 = 1, podmínka je false, takže se vezme hodnota za dvojtečkou.
+
+? Co se stane v klasickém `switch`, když v `case` zapomeneš `break`?
+- propadne se do dalšího case
++ chyba kompilace
+- nic, break je nepovinný
+- program spadne za běhu
+! C# na rozdíl od C/Javy nedovolí "propadnutí" do dalšího case – vyžaduje break (nebo return / throw).
+
+=== CVICENI Podmínky
+@soubor Cviceni/Cv02_Podminky.cs
+@kontrola 2
+Napiš metody `JeSude`, `Znamka`, `Max3`, `JePrestupny`, `DenVTydnu` a `CenaVstupenky`.
+- Hlídej si **hranice**: má být `>=` nebo `>`? Kontrola zkouší přesně hraniční hodnoty.
+- U `DenVTydnu` si vyzkoušej switch výraz.
+
+=== CVICENI Mini-projekt: Kalkulačka 2.0
+Vylepši svou kalkulačku z lekce 1:
+- použij `switch` na výběr operace
+- při dělení nulou vypiš hlášku místo výsledku
+- přidej operaci mocnina (`Math.Pow`)

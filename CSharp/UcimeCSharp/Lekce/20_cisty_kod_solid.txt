@@ -1,0 +1,128 @@
+@nazev Čistý kód, SOLID, návrhové vzory a dependency injection
+@popis Jak psát kód, který se dá číst a měnit i za rok: pojmenování, SOLID, nejpoužívanější vzory, vrstvy aplikace a DI kontejner.
+@uroven Směr medior
+
+=== TEORIE Čistý kód – kód se čte 10× častěji, než píše
+- **Jména říkají záměr:** `dnyDoSplatnosti`, ne `d`. Metoda = sloveso (`SpocitejDph`), třída = podstatné jméno (`Faktura`), bool = otázka (`JeZaplaceno`).
+- **Malé metody**, jedna úroveň abstrakce. Když potřebuješ komentář "teď spočítáme slevu", udělej z toho metodu `SpocitejSlevu()`.
+- **Komentáře vysvětlují PROČ**, ne co. Co dělá kód, má být vidět z kódu.
+- **Guard clauses** místo hlubokého vnoření:
+```
+// místo if (a) { if (b) { if (c) { ...
+if (objednavka is null) throw new ArgumentNullException(nameof(objednavka));
+if (!objednavka.JeZaplacena) return Vysledek.Chyba("Nezaplaceno");
+// hlavní logika bez vnoření
+```
+- **Žádná magická čísla a řetězce** – konstanty, enum, konfigurace.
+- **Nevracej null, když nemusíš** – prázdný seznam, `TryXxx` vzor, nullable typy `string?` s rozmyslem.
+- **Konzistence** – drž se konvencí projektu (formátování zajistí `.editorconfig` a Ctrl+K, Ctrl+D).
+
+=== TEORIE SOLID
+Pět principů objektového návrhu. Ber je jako vodítko, ne dogma.
+- **S – Single Responsibility:** třída má jeden důvod ke změně. `Faktura` počítá, `FakturaPdfExport` exportuje, `FakturaRepository` ukládá.
+- **O – Open/Closed:** otevřené pro rozšíření, uzavřené pro změnu. Nová platební metoda = nová třída `IPlatba`, ne další `case` ve switchi na 10 místech.
+- **L – Liskov Substitution:** potomek musí jít použít všude, kde rodič, bez překvapení. (Čtverec dědící z Obdélníku, kterému nastavení šířky změní i výšku, porušuje LSP.)
+- **I – Interface Segregation:** víc malých rozhraní je lepší než jedno obří. `ICteni` a `IZapis` místo `IVsechno`.
+- **D – Dependency Inversion:** závisej na abstrakcích (rozhraních), ne na konkrétních třídách. Konkrétní implementace ti "někdo dodá" zvenku → **dependency injection**.
+
+=== TEORIE Dependency Injection a vrstvy aplikace
+```
+// registrace služeb (Program.cs) – NuGet Microsoft.Extensions.DependencyInjection (v ASP.NET Core je vestavěné)
+var services = new ServiceCollection();
+services.AddSingleton<IHodiny, SystemoveHodiny>();
+services.AddScoped<IObjednavkyRepository, EfObjednavkyRepository>();
+services.AddTransient<ObjednavkyService>();
+var provider = services.BuildServiceProvider();
+
+var sluzba = provider.GetRequiredService<ObjednavkyService>();
+// kontejner sám vytvoří ObjednavkyService a do konstruktoru jí "vstříkne" repository a hodiny
+```
+- **Singleton** – jedna instance na celou aplikaci; **Scoped** – jedna na požadavek (web); **Transient** – pokaždé nová.
+
+# Typické vrstvy
+| vrstva | obsah | příklad
+| Prezentace (UI) | formuláře, API endpointy, konzole | `MainForm`, `ProduktyController`
+| Aplikační / služby | případy užití, orchestrace | `ObjednavkyService.Vytvor()`
+| Doména | entity a pravidla byznysu | `Objednavka`, `Sleva`
+| Infrastruktura | databáze, soubory, e-mail, HTTP | `EfObjednavkyRepository`, `SmtpOdesilatel`
+UI volá služby, služby používají doménu a rozhraní; infrastruktura ta rozhraní implementuje.
+
+=== TEORIE Nejpoužívanější návrhové vzory
+- **Repository** – přístup k datům za rozhraním (`IProduktyRepository.NajdiPodleId`).
+- **Strategy** – zaměnitelný algoritmus za rozhraním (`ISleva`, `IDoprava`). Přesně to je Plugin kalkulačka z lekce 16.
+- **Factory** – vytváření objektů na jednom místě (`ExportFactory.Vytvor("pdf")`).
+- **Observer** – události (`event`), `INotifyPropertyChanged`.
+- **Singleton** – jedna instance (v moderním .NET přes DI kontejner, ne statickou třídou).
+- **Decorator** – obalí objekt a přidá chování (logování, cache) beze změny původní třídy.
+- **Options pattern** – nastavení z `appsettings.json` do silně typované třídy.
+! Vzory nejsou cíl. Použij je, když řeší problém, který opravdu máš. Zbytečná abstrakce je taky "pach".
+
+=== UKAZKA Refaktoring na Strategy (Open/Closed)
+```
+// PŘED: každá nová doprava = úprava této metody
+decimal Doprava(string typ, decimal vaha) => typ switch
+{
+    "posta" => 89 + vaha * 5,
+    "zasilkovna" => 69,
+    _ => throw new ArgumentException(typ)
+};
+// PO: rozhraní + třídy
+interface IDoprava { string Kod { get; } decimal Cena(decimal vaha); }
+class Posta : IDoprava { public string Kod => "posta"; public decimal Cena(decimal v) => 89 + v * 5; }
+class Zasilkovna : IDoprava { public string Kod => "zasilkovna"; public decimal Cena(decimal v) => 69; }
+```
+> 2 | | | Původní kód funguje, ale každá nová doprava znamená **upravit** existující metodu (a riskovat chybu). A logika dopravy je smíchaná dohromady.
+> 9 | | | Rozhraní popisuje, co každá doprava umí: má kód a umí spočítat cenu.
+> 10 | | | Každá doprava je samostatná malá třída – jde ji **samostatně otestovat**.
+> 11 | | | Nová doprava (PPL, osobní odběr) = **nová třída**, nic dalšího se nemění. Seznam `IEnumerable<IDoprava>` ti dodá DI kontejner a výběr je `dopravy.Single(d => d.Kod == typ)`.
+
+=== TIP Visual Studio: kvalita kódu
+- **Analyze → Calculate Code Metrics** – složitost metod (Cyclomatic Complexity), udržovatelnost.
+- **.editorconfig** (Add → New Item → editorconfig) – pravidla pro formátování a styl pro celý tým; VS je vynucuje.
+- **Code Cleanup** (Ctrl+K, Ctrl+E) – použije pravidla, seřadí usingy, odstraní nepoužité.
+- Ctrl+. nabídne desítky refaktoringů: Extract Method/Interface, Introduce Constant, Convert to switch expression, Use primary constructor…
+- Warnings ber vážně, ideálně `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` v novém projektu.
+
+=== KVIZ Kvíz: čistý kód a SOLID
+? Třída Faktura počítá cenu, ukládá se do databáze a posílá e-mail. Který princip porušuje?
++ Single Responsibility
+- Liskov Substitution
+- Interface Segregation
+- žádný
+! Má tři důvody ke změně. Rozděl ji na Faktura, FakturaRepository, FakturaEmailOdesilatel.
+
+? Co znamená Dependency Inversion?
+- dědičnost obráceně
++ záviset na abstrakcích (rozhraních), ne na konkrétních implementacích
+- volat metody pozpátku
+- nepoužívat závislosti
+! Konkrétní implementace se dodávají zvenku (DI).
+
+? Co je lepší jméno proměnné?
+- d
+- data
++ dnyDoSplatnosti
+- x1
+! Jméno má říkat záměr.
+
+? Ve webové aplikaci chceš jeden DbContext na jeden HTTP požadavek. Jaká životnost?
+- Singleton
++ Scoped
+- Transient
+- Static
+! Scoped = jedna instance v rámci jednoho požadavku (scope).
+
+? Který vzor schová přístup k databázi za rozhraní?
+- Observer
+- Decorator
++ Repository
+- Singleton
+! Služby pak nevědí, jestli data jsou v SQL, v souboru nebo v paměti (testy).
+
+=== CVICENI Projekt: Refaktoring vlastního kódu
+Vezmi svůj největší dosavadní projekt (Správce úkolů, Evidence výdajů nebo Adresář kontaktů) a refaktoruj ho:
+1. Napiš nejdřív pár testů na stávající chování (lekce 18).
+2. Rozděl kód do vrstev: UI (formulář/konzole) → služba → repository (rozhraní) → implementace (JSON/CSV/SQLite).
+3. Zaveď DI kontejner (`Microsoft.Extensions.DependencyInjection`) a zaregistruj služby.
+4. Udělej druhou implementaci repository (např. JSON i SQLite) a přepínej je jedním řádkem v registraci.
+5. Spusť **Calculate Code Metrics** před a po – porovnej.

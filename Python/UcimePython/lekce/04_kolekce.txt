@@ -1,0 +1,156 @@
+@nazev Kolekce: list, dict, set a tuple
+@popis Jak uložit víc hodnot najednou: seznamy, slovníky, množiny a n-tice. Indexy, přidávání, mazání, hledání.
+@uroven Základy
+
+=== TEORIE list – seznam
+**Seznam** (list) drží víc hodnot v daném **pořadí**. Dá se měnit (přidávat, mazat).
+```
+cisla = [5, 3, 8]
+cisla.append(10)        # přidá na konec      → [5, 3, 8, 10]
+cisla.insert(0, 1)      # vloží na index 0    → [1, 5, 3, 8, 10]
+cisla.remove(3)         # smaže první trojku  → [1, 5, 8, 10]
+posledni = cisla.pop()  # vyjme poslední (10) → [1, 5, 8]
+print(cisla[0])         # první prvek: 1
+print(cisla[-1])        # POSLEDNÍ prvek: 8 (záporný index počítá od konce)
+print(len(cisla))       # počet prvků: 3
+print(8 in cisla)       # je tam 8? True
+cisla.sort()            # seřadí na místě
+```
+! Index mimo rozsah (`cisla[10]`) vyhodí `IndexError: list index out of range`.
+
+# Slicing (výřez)
+`seznam[od:do]` vrátí **nový** seznam od indexu `od` po `do` (bez něj): `cisla[1:3]`, `cisla[:2]` (první dva), `cisla[::-1]` (obráceně).
+
+=== TEORIE dict – slovník
+**Slovník** (dict) ukládá dvojice **klíč → hodnota**. Hledání podle klíče je bleskové.
+```
+telefony = {"Eva": "777123456", "Petr": "603000111"}
+telefony["Jana"] = "608555444"       # přidá nebo přepíše
+print(telefony["Eva"])               # 777123456
+print(telefony.get("Karel", "?"))    # když klíč chybí, vrátí "?" místo chyby
+del telefony["Petr"]                 # smaže
+for jmeno, cislo in telefony.items():
+    print(jmeno, cislo)
+```
+! `telefony["Karel"]`, když Karel ve slovníku není, vyhodí `KeyError`. Používej `.get()` nebo se nejdřív zeptej `if "Karel" in telefony:`.
+
+=== TEORIE set a tuple
+# set – množina
+Neuspořádaná kolekce **bez duplicit**. Rychle zjistí, jestli v ní něco je.
+```
+videno = {"a", "b"}
+videno.add("a")          # nic se nestane, "a" už tam je
+print(len(videno))       # 2
+unikatni = set([1, 1, 2, 3, 3])   # {1, 2, 3}
+```
+Umí množinové operace: `a | b` (sjednocení), `a & b` (průnik), `a - b` (rozdíl).
+
+# tuple – n-tice
+Jako seznam, ale **nedá se změnit**. Používá se pro pevné skupiny hodnot:
+```
+bod = (3, 4)
+x, y = bod              # rozbalení (unpacking)
+a, b = b, a             # prohození dvou proměnných – typický Python trik
+```
+
+# Co kdy použít
+- seznam věcí v pořadí → **list**
+- hledání podle jména/ID → **dict**
+- "už jsem to viděl?" / odstranění duplicit → **set**
+- pevná dvojice/trojice (souřadnice, návrat více hodnot z funkce) → **tuple**
+
+=== UKAZKA Práce se seznamem
+```
+nakup = ["mléko", "chléb"]       #> Seznam se dvěma položkami.
+nakup.append("máslo")           #> `append` přidá na konec.
+nakup.insert(0, "vejce")        #> `insert` vloží na index 0 – ostatní se posunou.
+prvni = nakup[0]                #> Indexy začínají od 0.
+posledni = nakup[-1]            #> -1 = poslední prvek.
+nakup.remove("chléb")           #> Smaže položku podle hodnoty.
+print(len(nakup), nakup)        #> Zbyly 3 položky.
+```
+
+=== UKAZKA Počítání slov slovníkem
+```
+text = "pes kočka pes myš pes"
+pocty = {}                              #> Prázdný slovník.
+for slovo in text.split():              #> `split()` rozdělí text podle mezer na seznam slov.
+    pocty[slovo] = pocty.get(slovo, 0) + 1   #> `get(slovo, 0)` vrátí dosavadní počet, nebo 0, když slovo ještě nemáme.
+print(pocty)                            #> {'pes': 3, 'kočka': 1, 'myš': 1}
+```
+
+=== UKAZKA Pozor: dvě jména, jeden seznam
+```
+a = [1, 2, 3]
+b = a                   #> `b` NENÍ kopie! Obě jména ukazují na TENTÝŽ seznam.
+b.append(4)             #> Měníme seznam přes `b`…
+print(a)                #> …a změna je vidět i přes `a`! Tohle je zdroj mnoha chyb.
+c = a.copy()            #> Skutečná kopie: `a.copy()`, `list(a)` nebo `a[:]`.
+c.append(5)
+print(a, c)             #> Teď se `a` nezměnilo.
+```
+
+=== TIP Visual Studio: prohlížení kolekcí v debuggeru
+- V okně **Locals** klikni na šipku vedle seznamu → uvidíš všechny prvky s indexy.
+- Najeď za běhu myší na proměnnou → **DataTip** s obsahem. Dá se "připíchnout" špendlíkem.
+- Okno **Watch** (Debug → Windows → Watch): napiš výraz, třeba `len(nakup)` nebo `nakup[-1]`, a uvidíš ho při každém kroku.
+
+=== KVIZ Kvíz: kolekce
+? Co vypíše `print([10, 20, 30][-1])`?
+- 10
+- -1
++ 30
+- chybu
+! Záporné indexy počítají od konce: -1 je poslední prvek.
+
+? Jaký typ použiješ, když potřebuješ rychle najít telefon podle jména?
+- list
++ dict
+- tuple
+- str
+! Slovník hledá podle klíče okamžitě, seznam by se musel procházet celý.
+
+? Co vypíše tento kód?
+```
+a = [1, 2]
+b = a
+b.append(3)
+print(a)
+```
+- [1, 2]
++ [1, 2, 3]
+- [3]
+- chybu
+! `b = a` nevytváří kopii, obě proměnné ukazují na stejný seznam.
+
+? Co se stane při `d["x"]`, když klíč "x" ve slovníku není?
+- vrátí None
+- vrátí ""
++ vyhodí KeyError
+- přidá klíč "x"
+! Bezpečně: `d.get("x")` vrátí None, `d.get("x", 0)` vrátí 0.
+
+? Jak nejjednodušeji odstraníš duplicity ze seznamu (pořadí nevadí)?
++ list(set(seznam))
+- seznam.unique()
+- seznam.remove_duplicates()
+- sorted(seznam)
+! Množina neumí duplicity. Převod na set a zpět na list je klasický trik.
+
+? Co je na tuple jinak než na listu?
+- nemůže obsahovat čísla
++ nedá se změnit (je immutable)
+- je vždy seřazený
+- má jen dva prvky
+! Tuple po vytvoření nezměníš – žádné append, remove ani přiřazení do indexu.
+
+=== CVICENI Kolekce
+@soubor cviceni/cv04.py
+@kontrola 4
+Doplň funkce. Zatím **nepoužívej** zkratky jako `max()`, `sorted()`, `[::-1]` nebo comprehension – procvič si cykly a metody kolekcí.
+- `obrat` nesmí měnit původní seznam! (Pamatuješ na ukázku "dvě jména, jeden seznam"?)
+- `najdi_max([])` má vyhodit `ValueError` – napiš `raise ValueError("…")`.
+
+=== CVICENI Mini-projekt: Správce úkolů
+Konzolový **seznam úkolů**: přidat, vypsat, označit jako hotový, smazat. Úkoly drž v seznamu slovníků `[{"text": "...", "hotovo": False}]`. Menu ve `while True`.
+Vzor: menu → 6) Projekty → 5.

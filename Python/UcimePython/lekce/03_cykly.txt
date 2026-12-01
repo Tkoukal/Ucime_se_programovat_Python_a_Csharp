@@ -1,0 +1,158 @@
+@nazev Cykly
+@popis for a range, while, break, continue a vnořené cykly. Jak opakovat bez kopírování kódu.
+@uroven Základy
+
+=== TEORIE Cyklus for a range
+`for` projde **každou položku** něčeho, co se dá procházet (seznam, text, rozsah čísel):
+```
+for i in range(5):          # 0, 1, 2, 3, 4  (5 už NE!)
+    print(i)
+
+for i in range(1, 6):       # 1, 2, 3, 4, 5
+    print(i)
+
+for i in range(10, 0, -2):  # 10, 8, 6, 4, 2  (třetí číslo = krok)
+    print(i)
+
+for pismeno in "ahoj":      # a, h, o, j
+    print(pismeno)
+```
+! `range(od, do)` **nezahrnuje** číslo `do`. Je to nejčastější zdroj chyb "o jedničku" (off-by-one).
+
+# Proč to tak je
+Indexy v Pythonu začínají od 0. Seznam se 3 prvky má indexy 0, 1, 2 – a to je přesně `range(3)`. Proto `for i in range(len(seznam)):` projde všechny indexy.
+
+=== UKAZKA Součet čísel 1 až 4
+```
+soucet = 0                  #> Začínáme s nulou.
+for i in range(1, 5):       #> `i` postupně dostane hodnoty 1, 2, 3, 4. Sleduj ji v okně proměnných.
+    soucet += i             #> `soucet += i` je zkratka pro `soucet = soucet + i`.
+print(f"Součet je {soucet}")   #> Po skončení cyklu: 1 + 2 + 3 + 4 = 10.
+```
+
+=== TEORIE Cyklus while
+`while` opakuje, **dokud platí podmínka**. Hodí se, když předem nevíš, kolikrát se bude opakovat:
+```
+heslo = ""
+while heslo != "tajne":
+    heslo = input("Heslo: ")
+print("Vítej!")
+```
+! Když se podmínka nikdy nestane nepravdivou, máš **nekonečný cyklus**. Program "zamrzne". Ve VS ho zastavíš `Shift+F5` (nebo v konzoli `Ctrl+C`).
+
+# Nekonečný cyklus schválně
+```
+while True:
+    prikaz = input("> ")
+    if prikaz == "konec":
+        break            # vyskočí z cyklu
+```
+Tohle je běžný vzor pro menu a hry.
+
+=== TEORIE break, continue a else
+- `break` – okamžitě **ukončí** cyklus
+- `continue` – **přeskočí zbytek** tohoto kola a jde na další
+- `for ... else:` – větev `else` se provede, když cyklus doběhl **bez break** (zvláštnost Pythonu, hodí se při hledání)
+```
+for n in [3, 7, 9]:
+    if n % 2 == 0:
+        print("Našel jsem sudé:", n)
+        break
+else:
+    print("Žádné sudé číslo.")
+```
+
+=== UKAZKA continue a break
+```
+soucet = 0
+for i in range(1, 10):
+    if i % 3 == 0:          #> Je `i` dělitelné třemi?
+        continue            #> Ano → přeskoč zbytek kola, jdi na další `i`.
+    soucet += i
+    if soucet > 10:         #> Překročili jsme 10?
+        break               #> Ano → cyklus úplně končí.
+print(soucet)               #> 1 + 2 + 4 + 5 = 12 (3 se přeskočila, po 5 jsme přes 10).
+```
+
+=== UKAZKA Vnořený cyklus – malá násobilka
+```
+for radek in range(1, 4):          #> Vnější cyklus: řádky 1 až 3.
+    text = ""
+    for sloupec in range(1, 4):    #> Vnitřní cyklus proběhne CELÝ pro každý řádek.
+        text += f"{radek * sloupec:4}"   #> `:4` zarovná číslo na 4 znaky.
+    print(text)                    #> Po vnitřním cyklu vypíšeme hotový řádek.
+```
+
+=== TEORIE Užitečné funkce pro cykly
+- `enumerate(seznam)` – dá ti **index i hodnotu**: `for i, jmeno in enumerate(jmena, start=1):`
+- `zip(a, b)` – prochází dva seznamy najednou: `for jmeno, vek in zip(jmena, veky):`
+- `reversed(seznam)` – pozpátku
+- `sum(...)`, `min(...)`, `max(...)` – často nahradí celý cyklus (ale teď si cykly procvič ručně!)
+
+=== TIP Visual Studio: krokování cyklu
+- Dej breakpoint (F9) na první řádek uvnitř cyklu a spusť F5. Každé `F5` (Continue) = jedno kolo cyklu.
+- Okno **Locals** ukazuje proměnné; změněné hodnoty jsou **červeně**.
+- Chceš zastavit až v 50. kole? Pravým na breakpoint → **Conditions** → `i == 50`.
+- Pravým na breakpoint → **Actions** → vypiš zprávu `i = {i}` do Output, bez zastavení. Tomu se říká **tracepoint**.
+
+=== KVIZ Kvíz: cykly
+? Kolikrát se vypíše "ahoj"?
+```
+for i in range(2, 6):
+    print("ahoj")
+```
+- 6×
+- 5×
++ 4×
+- 3×
+! range(2, 6) = 2, 3, 4, 5. Konec se nezahrnuje.
+
+? Co dělá `continue`?
+- ukončí cyklus
++ přeskočí zbytek aktuálního kola a pokračuje dalším
+- ukončí program
+- zopakuje stejné kolo
+! `break` končí cyklus, `continue` jen přeskočí zbytek jednoho kola.
+
+? Co vypíše tento kód?
+```
+i = 0
+while i < 3:
+    i += 1
+print(i)
+```
+- 0
+- 2
++ 3
+- nekonečný cyklus
+! Cyklus běží, dokud i < 3. Po třetím kole je i = 3, podmínka neplatí, cyklus končí.
+
+? Proč tento program nikdy neskončí?
+```
+n = 10
+while n > 0:
+    print(n)
+```
+- chybí break
++ n se uvnitř cyklu nemění, podmínka platí pořád
+- print nejde v cyklu použít
+- while potřebuje range
+! Uvnitř chybí `n -= 1`. Podmínka je pořád pravdivá → nekonečný cyklus.
+
+? Jak získáš v cyklu index i hodnotu najednou?
+- for i, x in range(seznam):
++ for i, x in enumerate(seznam):
+- for i, x in seznam:
+- for i in seznam.index():
+! `enumerate` vrací dvojice (index, hodnota).
+
+=== CVICENI Cykly
+@soubor cviceni/cv03.py
+@kontrola 3
+Doplň funkce v souboru. Tady ještě nepoužívej `sum()` a podobné zkratky – jde o to procvičit si cykly.
+- `je_prvocislo`: stačí zkoušet dělitele, dokud `d * d <= n`. Proč?
+- U `soucet_s_preskakovanim` si v debuggeru zkontroluj, kdy přesně nastane `break`.
+
+=== CVICENI Mini-projekt: Šibenice
+Hra **šibenice**: program zvolí slovo, hráč hádá písmena, zobrazuje se `_ _ a _ _`, hráč má 7 životů. Použij `while` a `for` přes písmena slova.
+Vzor: menu → 6) Projekty → 4.

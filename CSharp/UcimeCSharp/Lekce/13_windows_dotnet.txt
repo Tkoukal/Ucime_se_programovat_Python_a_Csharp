@@ -1,0 +1,169 @@
+@nazev Windows a knihovna .NET
+@popis Jak se orientovat v .NET knihovně: cesty, složky, disky, prostředí, procesy, datum a čas, registry, a jak si najít, co potřebuješ.
+@uroven Praxe
+
+=== TEORIE Jak se v .NET zorientovat
+.NET obsahuje tisíce tříd. Nemusíš je znát nazpaměť, ale potřebuješ vědět, **kde hledat**:
+- Třídy jsou rozdělené do **namespace** podle oblasti. Když víš oblast, víš namespace.
+- Dokumentace: **learn.microsoft.com/dotnet/api** – u každé třídy příklady.
+- Ve VS: napiš název třídy, dej na něj kurzor a **F1** → otevře dokumentaci. **F12** → ukáže signatury metod.
+- **Object Browser** (Ctrl+Alt+J) – prohlížeč všech tříd a metod.
+- Když něco chybí, hledej v **NuGet** (Tools → NuGet Package Manager).
+
+# Mapa nejdůležitějších namespace
+| namespace                    | k čemu                                    | hlavní třídy
+| `System`                     | základ                                    | Console, Math, DateTime, TimeSpan, Environment, Random, Convert, Guid
+| `System.IO`                  | soubory, složky, disky                    | File, Directory, Path, FileInfo, DirectoryInfo, DriveInfo, StreamReader, FileSystemWatcher
+| `System.Collections.Generic` | kolekce                                   | List, Dictionary, HashSet, Queue, Stack
+| `System.Linq`                | dotazy                                    | Enumerable (Where, Select…)
+| `System.Text`                | text, kódování                            | StringBuilder, Encoding, RegularExpressions.Regex
+| `System.Text.Json`           | JSON                                      | JsonSerializer
+| `System.Xml.Linq`            | XML                                       | XDocument, XElement
+| `System.Diagnostics`         | procesy, měření, ladění                   | Process, Stopwatch, Debug, EventLog
+| `System.Net.Http`            | web                                       | HttpClient
+| `System.Threading.Tasks`     | asynchronní kód                           | Task, Parallel
+| `System.Globalization`       | jazyky, formáty                           | CultureInfo
+| `Microsoft.Win32`            | registr Windows                           | Registry, RegistryKey
+| `System.Windows.Forms`       | okna (WinForms)                           | Form, Button, TextBox, DataGridView…
+
+=== TEORIE Soubory a složky ve Windows
+```
+// speciální složky – NIKDY nepiš C:\Users\Tomas natvrdo!
+string plocha = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+string dokumenty = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);   // nastavení aplikací
+string temp = Path.GetTempPath();
+
+// práce s cestou
+string cesta = Path.Combine(dokumenty, "Faktury", "2026-01.pdf");
+Path.GetFileName(cesta);                    // 2026-01.pdf
+Path.GetFileNameWithoutExtension(cesta);    // 2026-01
+Path.GetExtension(cesta);                   // .pdf
+Path.GetDirectoryName(cesta);               // ...\Faktury
+Path.ChangeExtension(cesta, ".txt");
+
+// složky
+Directory.CreateDirectory(@"C:\Temp\Nova\Podslozka");      // vytvoří i mezilehlé
+string[] pdf = Directory.GetFiles(dokumenty, "*.pdf", SearchOption.AllDirectories);
+foreach (var f in new DirectoryInfo(dokumenty).EnumerateFiles())
+    Console.WriteLine($"{f.Name} {f.Length} B {f.LastWriteTime}");
+
+// disky
+foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+    Console.WriteLine($"{d.Name} {d.AvailableFreeSpace / 1_000_000_000} GB volno");
+```
+# Sledování změn ve složce
+```
+var watcher = new FileSystemWatcher(@"C:\Prichozi", "*.csv");
+watcher.Created += (s, e) => Console.WriteLine($"Nový soubor: {e.Name}");
+watcher.EnableRaisingEvents = true;
+```
+
+=== TEORIE Procesy, prostředí, čas
+```
+// spuštění programu / otevření souboru nebo webu výchozí aplikací
+Process.Start("notepad.exe", "poznamka.txt");
+Process.Start(new ProcessStartInfo("https://learn.microsoft.com") { UseShellExecute = true });
+Process.Start(new ProcessStartInfo(@"C:\faktura.pdf") { UseShellExecute = true });
+
+// běžící procesy
+foreach (var p in Process.GetProcesses().OrderByDescending(p => p.WorkingSet64).Take(5))
+    Console.WriteLine($"{p.ProcessName} {p.WorkingSet64 / 1024 / 1024} MB");
+
+// informace o systému
+Environment.MachineName; Environment.UserName; Environment.OSVersion;
+Environment.ProcessorCount; Environment.Is64BitOperatingSystem;
+Environment.GetEnvironmentVariable("PATH");
+
+// měření času běhu
+var sw = Stopwatch.StartNew();
+NejakaPrace();
+Console.WriteLine($"Trvalo {sw.ElapsedMilliseconds} ms");
+
+// datum a čas
+DateTime ted = DateTime.Now;
+DateTime zitra = DateTime.Today.AddDays(1);
+TimeSpan rozdil = new DateTime(2026, 12, 24) - DateTime.Today;
+Console.WriteLine($"Do Vánoc zbývá {rozdil.Days} dní");
+DateOnly datum = DateOnly.FromDateTime(ted);       // jen datum (.NET 6+)
+```
+# Registr Windows (jen ke čtení – a opatrně!)
+```
+using Microsoft.Win32;
+using var klic = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer");
+Console.WriteLine(klic?.GetValue("ShellState"));
+```
+! Do registru zapisuj jen do své vlastní větve (`HKCU\Software\TvojeFirma`). Nastavení aplikace je dnes lepší ukládat do JSON v AppData.
+
+=== UKAZKA Kde se program nachází?
+```
+string exe = AppContext.BaseDirectory;
+string prac = Environment.CurrentDirectory;
+string data = Path.Combine(exe, "Data", "produkty.csv");
+bool ok = File.Exists(data);
+Console.WriteLine(ok ? "Data nalezena" : "Data chybí!");
+```
+> 1 | exe="C:\…\UcimeCSharp\bin\Debug\net8.0\" | | Složka, kde leží spuštěný program (.exe/.dll). Spolehlivé místo pro soubory přibalené k aplikaci.
+> 2 | prac="C:\…\UcimeCSharp\bin\Debug\net8.0" | | **Pracovní složka** – odtud se počítají relativní cesty. Při spuštění z VS je stejná, ale když program spustíš z příkazové řádky nebo zástupcem, může být úplně jiná!
+> 3 | data="C:\…\net8.0\Data\produkty.csv" | | Skládáme cestu z bezpečného základu.
+> 4 | ok=true | | Soubor existuje, protože má v projektu nastaveno Copy to Output Directory.
+> 5 | ok=true | Data nalezena | Hotovo. Ponaučení: na soubory u aplikace používej `AppContext.BaseDirectory`, na uživatelská data `SpecialFolder`.
+
+=== TIP Visual Studio: hledání v knihovně
+- **F1** na třídě/metodě = dokumentace Microsoftu.
+- **F12** na třídě z .NET = metadata (seznam všech metod). Se zapnutým *Navigate to decompiled sources* uvidíš i zdrojový kód .NET!
+- **Ctrl+T** (Go to All) – rychlé hledání typů, souborů, metod v solution.
+- Ctrl+. na nerozpoznané třídě → "using System.Diagnostics;" – VS sám doplní namespace.
+- **Tools → NuGet Package Manager → Manage NuGet Packages for Solution** – knihovny třetích stran (CsvHelper, Serilog, Dapper…).
+
+=== KVIZ Kvíz: Windows a .NET
+? Jak získáš cestu k Ploše aktuálního uživatele?
+- "C:\\Users\\Desktop"
++ Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
+- Directory.GetDesktop()
+- Path.Desktop
+! Natvrdo zapsané cesty nefungují u jiných uživatelů ani na jiných počítačích (a OneDrive Plochu přesouvá!).
+
+? Jak otevřeš PDF ve výchozím prohlížeči PDF?
+- File.Open("a.pdf")
++ Process.Start(new ProcessStartInfo("a.pdf") { UseShellExecute = true })
+- Console.Open("a.pdf")
+- Pdf.Show("a.pdf")
+! UseShellExecute = true znamená "udělej to samé jako dvojklik v Průzkumníku".
+
+? Která třída je nejvhodnější na měření, jak dlouho trvá kód?
+- DateTime.Now
++ Stopwatch
+- Timer
+- TimeZoneInfo
+! Stopwatch je přesný. DateTime.Now má horší rozlišení a mění se při změně času.
+
+? Kam patří nastavení tvé aplikace (např. poslední otevřený soubor)?
+- do C:\Windows
+- vedle .exe v Program Files
++ do složky v AppData (SpecialFolder.ApplicationData)
+- do registru HKLM
+! Do Program Files běžná aplikace nesmí zapisovat (nemá práva). AppData je k tomu určená.
+
+? Ve kterém namespace najdeš File, Directory a Path?
+- System.Files
++ System.IO
+- System.Windows
+- Microsoft.Win32
+! IO = Input/Output.
+
+? Jak najít všechny .jpg soubory ve složce včetně podsložek?
++ Directory.GetFiles(slozka, "*.jpg", SearchOption.AllDirectories)
+- Directory.GetFiles(slozka)
+- File.Find("*.jpg")
+- Path.GetFiles(slozka, ".jpg")
+! Třetí parametr SearchOption.AllDirectories zapne rekurzivní hledání.
+
+=== CVICENI Windows a .NET
+@soubor Cviceni/Cv13_Windows.cs
+@kontrola 13
+Skládání cest, přípony, výpis souborů s maskou, velikost složky rekurzivně, rozdíl dat, víkend, speciální složky a jednoduchá záloha souborů.
+
+=== CVICENI Mini-projekt: Průzkumník složek
+Konzolový průzkumník: výpis složky, přechod do podsložky a zpět, výběr disku, velikost složky (rekurzivně, s ošetřením přístupových práv), hledání podle masky a otevření souboru výchozí aplikací.
+Vzor: menu → 6) Projekty → 8.

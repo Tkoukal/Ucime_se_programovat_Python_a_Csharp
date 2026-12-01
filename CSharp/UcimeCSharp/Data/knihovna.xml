@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<knihovna>
+  <kniha id="1" rok="1920">
+    <nazev>R.U.R.</nazev>
+    <autor>Karel Čapek</autor>
+    <zanr>drama</zanr>
+  </kniha>
+  <kniha id="2" rok="1936">
+    <nazev>Válka s mloky</nazev>
+    <autor>Karel Čapek</autor>
+    <zanr>román</zanr>
+  </kniha>
+  <kniha id="3" rok="1855">
+    <nazev>Babička</nazev>
+    <autor>Božena Němcová</autor>
+    <zanr>román</zanr>
+  </kniha>
+  <kniha id="4" rok="1921">
+    <nazev>Osudy dobrého vojáka Švejka</nazev>
+    <autor>Jaroslav Hašek</autor>
+    <zanr>román</zanr>
+  </kniha>
+  <kniha id="5" rok="1937">
+    <nazev>Bílá nemoc</nazev>
+    <autor>Karel Čapek</autor>
+    <zanr>drama</zanr>
+  </kniha>
+</knihovna>

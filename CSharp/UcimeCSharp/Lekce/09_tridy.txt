@@ -1,0 +1,177 @@
+@nazev Třídy a objekty (OOP)
+@popis Třída vs. objekt, vlastnosti, konstruktor, zapouzdření, dědičnost, polymorfismus, record, static a hodnotové vs. referenční typy.
+@uroven Pokročilé základy
+
+=== TEORIE Třída je plán, objekt je výrobek
+**Třída** popisuje, jaká data a chování něco má. **Objekt (instance)** je konkrétní "kus" vytvořený podle třídy pomocí `new`.
+```
+public class Pes
+{
+    // vlastnosti (data)
+    public string Jmeno { get; }
+    public int Vek { get; private set; }
+
+    // konstruktor – volá se při new
+    public Pes(string jmeno, int vek)
+    {
+        Jmeno = jmeno;
+        Vek = vek;
+    }
+
+    // metoda (chování)
+    public void Narozeniny() => Vek++;
+
+    public override string ToString() => $"{Jmeno} ({Vek} let)";
+}
+
+var rex = new Pes("Rex", 3);
+rex.Narozeniny();
+Console.WriteLine(rex);     // Rex (4 let)
+```
+# Zapouzdření
+Objekt si **hlídá svá data**. `Vek` má `private set` → zvenku ho nikdo nepřepíše na -5, jen metoda `Narozeniny`. Validaci dáváš do konstruktoru a metod.
+
+# Modifikátory přístupu
+- `public` – kdokoli
+- `private` – jen uvnitř třídy (výchozí)
+- `protected` – třída a její potomci
+- `internal` – jen v tomto projektu
+
+# Vlastnosti (properties)
+- `public int X { get; set; }` – automatická vlastnost
+- `public int X { get; init; }` – nastavit jen při vytvoření: `new Bod { X = 1 }`
+- `public double Obsah => Sirka * Vyska;` – vypočítaná vlastnost
+- `required` – povinná při vytvoření
+
+=== TEORIE Dědičnost a polymorfismus
+```
+public abstract class Zvire
+{
+    public string Jmeno { get; }
+    protected Zvire(string jmeno) => Jmeno = jmeno;
+    public abstract string Zvuk();                     // potomek MUSÍ implementovat
+    public virtual string Predstav() => $"{Jmeno} dělá {Zvuk()}";   // potomek MŮŽE přepsat
+}
+public class Kocka : Zvire
+{
+    public Kocka(string jmeno) : base(jmeno) { }
+    public override string Zvuk() => "mňau";
+}
+public class Kachna : Zvire
+{
+    public Kachna(string jmeno) : base(jmeno) { }
+    public override string Zvuk() => "kvák";
+}
+
+List<Zvire> zoo = new() { new Kocka("Micka"), new Kachna("Donald") };
+foreach (var z in zoo) Console.WriteLine(z.Predstav());   // každé zvíře "ví", jak zní
+```
+**Polymorfismus** = pracuješ s obecným typem (`Zvire`) a každý objekt se chová podle svého skutečného typu.
+! Dědičnost nepoužívej jen kvůli sdílení kódu. Ptej se: "Je kočka zvíře?" Ano → dědičnost dává smysl. Často je lepší **rozhraní** (lekce 16) nebo **skládání** (objekt obsahuje jiný objekt).
+
+# record – třída na data
+```
+public record Bod(int X, int Y);
+var a = new Bod(1, 2);
+var b = new Bod(1, 2);
+Console.WriteLine(a == b);           // True – porovnává se obsah
+var c = a with { Y = 5 };            // kopie se změnou
+```
+# static
+`static` člen patří **třídě**, ne objektu: `Math.PI`, `Console.WriteLine`. Statická třída nejde vytvořit přes new.
+
+=== TEORIE Hodnotové vs. referenční typy
+- **Hodnotové** (`int`, `double`, `bool`, `struct`, `DateTime`): proměnná obsahuje přímo hodnotu. Přiřazení = kopie.
+- **Referenční** (`class`, `string`, pole, `List`): proměnná obsahuje **odkaz** na objekt. Přiřazení = dva odkazy na **stejný** objekt.
+```
+var a = new List<int> { 1 };
+var b = a;          // b ukazuje na STEJNÝ list
+b.Add(2);
+Console.WriteLine(a.Count);   // 2 !
+```
+`null` = odkaz nikam. Proto `NullReferenceException`.
+Operátory na null: `x?.Delka` (když je x null, výsledek je null), `x ?? "výchozí"`, `x ??= new()`.
+
+=== UKAZKA Objekt a reference
+```
+var u1 = new Ucet("Eva");
+u1.Vloz(100);
+var u2 = u1;
+u2.Vloz(50);
+var u3 = new Ucet("Eva");
+Console.WriteLine(u1.Zustatek);
+Console.WriteLine(u1 == u3);
+```
+> 1 | u1 → Ucet#1 {Eva, 0} | | `new` vytvoří objekt v paměti (na haldě). `u1` drží **odkaz** na něj.
+> 2 | u1 → Ucet#1 {Eva, 100} | | Metoda změní stav objektu.
+> 3 | u1 → Ucet#1 {Eva, 100}; u2 → Ucet#1 | | `u2 = u1` NEVYTVOŘÍ nový účet. Zkopíruje se jen odkaz – obě proměnné ukazují na **stejný** objekt.
+> 4 | u1 → Ucet#1 {Eva, 150}; u2 → Ucet#1 | | Vklad přes u2 změnil objekt, na který ukazuje i u1!
+> 5 | u1 → Ucet#1 {Eva, 150}; u2 → Ucet#1; u3 → Ucet#2 {Eva, 0} | | Nový objekt se stejným jménem – ale je to jiný objekt.
+> 6 | u1 → Ucet#1 {Eva, 150} | 150 | Vypíše 150.
+> 7 | u1 → Ucet#1; u3 → Ucet#2 | False | U tříd `==` porovnává **odkazy** (je to tentýž objekt?). U `record` by se porovnal obsah.
+
+=== TIP Visual Studio: generování kódu
+- `prop` + Tab Tab = vlastnost, `ctor` + Tab Tab = konstruktor.
+- Na názvu třídy **Ctrl+.** → "Generate constructor", "Generate Equals and GetHashCode", "Implement abstract class", "Move type to Kategorie.cs".
+- **Class View** (Ctrl+Shift+C) – strom tříd a členů.
+- Pravým tlačítkem na projekt → Add → **Class** (Shift+Alt+C).
+- V debuggeru u objektu přidej `[DebuggerDisplay("{Jmeno} {Vek}")]` – v Locals uvidíš hezký popis místo názvu třídy.
+- Make Object ID: v Locals pravým na objekt → **Make Object ID** → objekt dostane značku `$1` a poznáš, jestli jde o tentýž objekt.
+
+=== KVIZ Kvíz: třídy a objekty
+? Co je objekt?
+- šablona třídy
++ konkrétní instance třídy vytvořená pomocí new
+- jiné slovo pro metodu
+- soubor .cs
+! Třída = plán, objekt = konkrétní věc podle plánu.
+
+? Co vypíše kód (Bod je class s vlastností X)?
+```
+var a = new Bod { X = 1 };
+var b = a;
+b.X = 9;
+Console.WriteLine(a.X);
+```
+- 1
++ 9
+- 0
+- chybu
+! Třída je referenční typ. a i b ukazují na stejný objekt.
+
+? K čemu je `private set` u vlastnosti?
++ zvenku jde hodnotu číst, ale měnit ji smí jen třída sama
+- vlastnost je úplně skrytá
+- hodnota se nedá nikdy změnit
+- vlastnost je statická
+! Zapouzdření: objekt sám rozhoduje, jak se jeho stav mění (a může to validovat).
+
+? Co znamená `abstract` metoda?
+- metoda bez parametrů
++ metoda bez těla, kterou potomek musí implementovat
+- statická metoda
+- soukromá metoda
+! Abstraktní třída nejde vytvořit přes new, slouží jako základ pro potomky.
+
+? Dva `record Bod(int X, int Y)` se stejnými hodnotami. `a == b`?
++ True
+- False
+- chyba kompilace
+- záleží na náhodě
+! Record má hodnotovou rovnost – porovnává obsah.
+
+? Jak zavoláš konstruktor rodiče?
+- super(jmeno)
++ : base(jmeno) za hlavičkou konstruktoru
+- Rodic.new(jmeno)
+- parent(jmeno)
+! `public Kocka(string j) : base(j) { }`
+
+=== CVICENI Třídy
+@soubor Cviceni/Cv09_Tridy.cs
+@kontrola 9
+Bankovní účet se zapouzdřeným zůstatkem a validací, abstraktní `Tvar` s potomky `Obdelnik` a `Kruh` a polymorfní součet obsahů.
+
+=== CVICENI Mini-projekt: Správce úkolů
+Konzolový TODO list: třída `Ukol`, `List<Ukol>`, menu (přidat, hotovo, smazat), ukládání do souboru (to přijde v lekci 11 – zatím klidně jen v paměti).
+Vzor: menu → 6) Projekty → 5.

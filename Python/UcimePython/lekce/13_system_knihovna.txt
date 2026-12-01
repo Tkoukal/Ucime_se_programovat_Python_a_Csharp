@@ -1,0 +1,171 @@
+@nazev Systém a standardní knihovna
+@popis Která knihovna co dělá: pathlib, os, shutil, datetime, subprocess, sys, platform, winreg. Práce se složkami, soubory, časem a programy ve Windows.
+@uroven Praxe
+
+=== TEORIE Standardní knihovna – "baterie jsou součástí"
+Python má obří **standardní knihovnu** – stovky modulů, které máš hned po instalaci. Než začneš psát něco sám nebo hledat balíček, mrkni, jestli to už neexistuje.
+
+# Mapa: co potřebuju → který modul
+| potřebuju                          | modul
+| cesty, složky, soubory             | pathlib (moderní), os, os.path
+| kopírování, přesun, mazání složek  | shutil
+| datum a čas                        | datetime, time, zoneinfo
+| spustit jiný program               | subprocess
+| argumenty příkazové řádky          | sys.argv, argparse
+| proměnné prostředí                 | os.environ
+| informace o systému                | platform, os.cpu_count()
+| registry Windows                   | winreg (jen Windows)
+| náhodná čísla                      | random, secrets (pro hesla!)
+| matematika, statistika             | math, statistics, decimal, fractions
+| regulární výrazy                   | re
+| komprese                           | zipfile, gzip, tarfile
+| databáze                           | sqlite3
+| web (stažení stránky)              | urllib.request (lepší balíček requests)
+| e-mail                             | smtplib, email
+| logování                           | logging
+| okna (GUI)                         | tkinter
+| testy                              | unittest (lepší balíček pytest)
+
+Dokumentace: docs.python.org/3/library – v češtině se vyplatí hledat "python <modul> example".
+
+=== TEORIE pathlib – cesty a soubory
+```
+from pathlib import Path
+slozka = Path.home() / "Documents" / "Projekty"     # operátor / spojuje cesty
+slozka.mkdir(parents=True, exist_ok=True)           # vytvoř i s nadřazenými, nevadí když existuje
+
+soubor = slozka / "poznamka.txt"
+soubor.write_text("Ahoj", encoding="utf-8")
+print(soubor.read_text(encoding="utf-8"))
+soubor.exists(), soubor.is_file(), soubor.is_dir()
+soubor.name        # 'poznamka.txt'
+soubor.stem        # 'poznamka'
+soubor.suffix      # '.txt'
+soubor.parent      # složka Projekty
+soubor.stat().st_size          # velikost v bajtech
+soubor.rename(slozka / "nova.txt")
+soubor.unlink(missing_ok=True) # smazání souboru
+
+for p in slozka.glob("*.txt"):     # soubory podle masky
+    print(p.name)
+for p in slozka.rglob("*.py"):     # rekurzivně i v podsložkách
+    print(p)
+```
+- `Path.cwd()` = pracovní složka, `Path(__file__).parent` = složka tohoto skriptu
+- Na Windows se lomítka správně přeloží samy. Nikdy necpi cesty dohromady přes `+`.
+
+# shutil
+- `shutil.copy2(zdroj, cil)` – kopie souboru i s datem změny
+- `shutil.copytree(a, b)`, `shutil.rmtree(slozka)` – celé složky (pozor, maže bez koše!)
+- `shutil.move(a, b)`, `shutil.disk_usage("C:/")`, `shutil.make_archive("zaloha", "zip", slozka)`
+
+=== UKAZKA Cesty bez práce s diskem
+```
+from pathlib import PureWindowsPath
+p = PureWindowsPath(r"C:\Users\Eva\Fotky\Dovolena 2026.JPG")   #> Pure* cesty jen počítají – na disk nesahají.
+nazev = p.name                     #> Jméno souboru i s příponou.
+pripona = p.suffix.lower()         #> '.jpg' – malými písmeny, ať se dobře porovnává.
+slozka = p.parent                  #> Nadřazená složka.
+nova = slozka / "Zaloha" / p.name  #> Operátor `/` skládá cesty a správně doplní lomítka.
+print(nazev, pripona, nova)
+```
+
+=== TEORIE datetime – datum a čas
+```
+from datetime import date, datetime, timedelta
+dnes = date.today()
+ted = datetime.now()
+narozeniny = date(2026, 12, 24)
+zbyva = narozeniny - dnes            # timedelta
+print(zbyva.days)
+za_tyden = dnes + timedelta(days=7)
+print(f"{ted:%d.%m.%Y %H:%M}")       # 05.01.2026 14:30
+datetime.strptime("24.12.2026", "%d.%m.%Y")   # text → datum
+dnes.weekday()                       # 0 = pondělí … 6 = neděle
+dnes.isoformat()                     # '2026-12-01' – ideální do souborů a JSON
+```
+! Datum ukládej do souborů ve formátu **ISO** (`2026-12-01`). Řadí se správně jako text a nikdo ho nezamění.
+
+=== TEORIE Spouštění programů a systém
+```
+import subprocess, sys, os, platform
+vysledek = subprocess.run(["ipconfig"], capture_output=True, text=True, encoding="cp852")
+print(vysledek.returncode, vysledek.stdout[:200])
+
+os.startfile("report.pdf")           # Windows: otevře soubor výchozím programem
+os.environ.get("USERNAME")           # proměnná prostředí
+sys.argv                             # argumenty příkazové řádky
+sys.exit(1)                          # ukončení s kódem chyby
+platform.system(), platform.release()   # 'Windows', '11'
+```
+- `subprocess.run` předávej **seznam** argumentů, ne jeden text. `shell=True` jen když opravdu musíš – a nikdy s textem od uživatele (bezpečnostní díra).
+- Konzole Windows používá kódování `cp852`, proto `encoding="cp852"` u výstupu příkazů typu `ipconfig`.
+
+# Registry Windows (winreg)
+```
+import winreg
+with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Desktop") as klic:
+    tapeta, _ = winreg.QueryValueEx(klic, "WallPaper")
+```
+Do registrů **zapisuj** jen pokud přesně víš, co děláš.
+
+=== UKAZKA Kolik dní do Vánoc
+```
+from datetime import date, timedelta
+dnes = date(2026, 12, 1)                   #> V ukázce pevné datum, ať vychází vždy stejně. Normálně date.today().
+vanoce = date(dnes.year, 12, 24)
+zbyva = (vanoce - dnes).days               #> Rozdíl dvou dat je timedelta; `.days` = celé dny.
+vikendu = sum(1 for i in range(zbyva) if (dnes + timedelta(days=i)).weekday() >= 5)   #> weekday(): 5 = sobota, 6 = neděle.
+print(f"Do Vánoc zbývá {zbyva} dní, z toho {vikendu} víkendových.")
+print(f"{vanoce:%A %d.%m.%Y}")             #> %A = název dne (anglicky; česky přes modul locale).
+```
+
+=== TIP Visual Studio: prostředí a terminál
+- **View → Terminal** (Ctrl+ú) – příkazová řádka přímo ve VS, rovnou ve složce projektu. Zkus `python --version`, `pip list`.
+- **Python Environments** okno: vidíš všechny nainstalované Pythony, jejich balíčky a můžeš otevřít Interactive Window konkrétní verze.
+- Argumenty příkazové řádky pro F5: pravým na projekt → Properties → Debug → **Script Arguments**. Zkus `overit-lekce`.
+
+=== KVIZ Kvíz: systém
+? Jak správně spojíš složku a název souboru?
+- slozka + "\\" + soubor
++ Path(slozka) / soubor
+- slozka.join(soubor)
+- f"{slozka}/{soubor}" je jediná správná cesta
+! pathlib doplní správné lomítko podle systému a nemusíš řešit, jestli složka lomítkem končí.
+
+? Co vrátí `Path("C:/foto/Plaz.JPG").suffix`?
++ ".JPG"
+- "JPG"
+- ".jpg"
+- "Plaz"
+! suffix vrací příponu i s tečkou a v původní velikosti písmen.
+
+? Který modul použiješ ke zkopírování celé složky?
+- os
+- pathlib
++ shutil
+- sys
+! shutil.copytree. pathlib umí jednotlivé soubory a cesty, ne kopírování stromů.
+
+? Jaký typ vznikne odečtením dvou dat `date - date`?
+- int
+- date
++ timedelta
+- str
+! timedelta má atributy days, seconds a metodu total_seconds().
+
+? Proč nepoužít `subprocess.run(prikaz_od_uzivatele, shell=True)`?
+- je to pomalé
++ uživatel by mohl spustit libovolný příkaz (command injection)
+- nefunguje na Windows
+- shell=True neexistuje
+! Předávej seznam argumentů bez shell=True.
+
+=== CVICENI Systém: cesty, složky, datum
+@soubor cviceni/cv13.py
+@kontrola 13
+Doplň funkce. Testy si vytvoří dočasnou složku se soubory a po sobě ji uklidí – na tvém disku nic nezůstane.
+
+=== CVICENI Mini-projekt: Průzkumník složek
+Program, který vypíše obsah zadané složky (jméno, velikost, datum změny), umí jít do podsložky a zpět, najde 10 největších souborů a soubory starší než N dní.
+Vzor: menu → 6) Projekty → 8.

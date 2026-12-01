@@ -1,0 +1,172 @@
+@nazev Visual Studio, první program a proměnné
+@popis Jak funguje Visual Studio, co je proměnná, jaké máme datové typy a jak číst vstup od uživatele.
+@uroven Základy
+
+=== TEORIE Co je program a co dělá Visual Studio
+Program je seznam příkazů, které počítač provádí **shora dolů, jeden po druhém**. My je píšeme v jazyce C# (čte se "sí šarp") a **kompilátor** je přeloží do podoby, které rozumí .NET.
+
+# Solution a projekt
+- **Solution (.sln)** = "krabice" na víc projektů. Tahle výuková aplikace je jedna solution.
+- **Projekt (.csproj)** = jeden program nebo knihovna. Máme `UcimeCSharp` (konzole) a `UcimeCSharp.Gui` (okna).
+- **Solution Explorer** (Ctrl+Alt+L) = strom souborů vpravo. Tady najdeš složky `Cviceni`, `Lekce`, `Projekty`…
+
+# Nejdůležitější klávesy
+- `F5` = sestavit a spustit **s debuggerem** (zastaví se na breakpointech)
+- `Ctrl+F5` = spustit **bez debuggeru** (okno se po skončení nezavře)
+- `Ctrl+Shift+B` = jen sestavit (zkontrolovat chyby)
+- `F9` = breakpoint na řádku, `F10` = krok, `F11` = krok dovnitř metody
+- `Ctrl+.` = rychlá oprava (žárovička) – VS ti nabídne řešení chyby
+- `Ctrl+K, Ctrl+D` = zformátovat kód
+
+# Nejmenší program
+```
+Console.WriteLine("Ahoj světe!");
+```
+Novější C# umí tzv. **top-level statements** – stačí napsat příkazy do `Program.cs`. Starší (a tahle aplikace) používá klasickou třídu `Program` s metodou `Main` – to je místo, kde program začíná.
+
+=== TEORIE Proměnné a datové typy
+**Proměnná** je pojmenovaná "krabička" v paměti. Má **typ** (co do ní smí) a **hodnotu**.
+```
+int vek = 25;                 // celé číslo
+double vyska = 1.82;          // desetinné číslo (pozor: v kódu vždy TEČKA)
+decimal cena = 199.90m;       // přesné desetinné číslo – na PENÍZE (přípona m)
+bool jeStudent = true;        // pravda / nepravda
+char pismeno = 'A';           // jeden znak – jednoduché uvozovky
+string jmeno = "Tomáš";       // text – dvojité uvozovky
+var mesto = "Brno";           // var = typ si odvodí kompilátor (tady string)
+```
+# Proč typy?
+C# je **silně typovaný** jazyk: do `int` nedáš text. Chybu ti VS podtrhne červeně ještě před spuštěním – to je obrovská výhoda, chyby najdeš dřív.
+
+# Pojmenování
+- proměnné a parametry: `camelCase` (`pocetZaku`)
+- třídy, metody, vlastnosti: `PascalCase` (`SpocitejPrumer`)
+- česká jména klidně bez diakritiky – kód pak funguje všude
+
+| typ      | příklad        | k čemu
+| int      | 42             | počty, indexy (±2 miliardy)
+| long     | 9000000000L    | velká celá čísla
+| double   | 3.14           | měření, fyzika (malé nepřesnosti!)
+| decimal  | 19.99m         | peníze (přesné)
+| bool     | true / false   | podmínky
+| string   | "text"         | text
+
+=== UKAZKA Proměnné krok za krokem
+```
+int a = 5;
+int b = 3;
+int soucet = a + b;
+a = 10;
+Console.WriteLine($"a = {a}, součet = {soucet}");
+```
+> 1 | a=5 | | Vytvoří se proměnná `a` typu `int` a uloží se do ní 5.
+> 2 | a=5; b=3 | | Vytvoří se `b` s hodnotou 3.
+> 3 | a=5; b=3; soucet=8 | | Spočítá se `a + b` = 8 a výsledek se uloží do `soucet`. Výpočet proběhne **teď** – `soucet` si pamatuje číslo 8, ne vzorec!
+> 4 | a=10; b=3; soucet=8 | | Do `a` uložíme 10. Stará hodnota zmizí. **`soucet` se NEZMĚNÍ** – pořád je 8. Tohle je častá past začátečníků.
+> 5 | a=10; b=3; soucet=8 | a = 10, součet = 8 | `$"..."` je **interpolovaný řetězec**: hodnoty ve `{}` se dosadí do textu.
+
+=== TEORIE Vstup od uživatele a převody
+`Console.ReadLine()` vrátí **vždycky text** (string). Když chceš číslo, musíš ho převést:
+```
+Console.Write("Kolik ti je let? ");
+string vstup = Console.ReadLine();
+int vek = int.Parse(vstup);              // "25" → 25
+Console.WriteLine($"Za 10 let ti bude {vek + 10}.");
+```
+! Když uživatel napíše "ahoj", `int.Parse` vyhodí výjimku `FormatException` a program spadne. Bezpečnější cesta (`int.TryParse`) přijde v lekci o výjimkách.
+
+# Aritmetika
+- `+ - * /` a `%` (zbytek po dělení: `17 % 5` = 2)
+- **Pozor:** `7 / 2` = **3** (dělení dvou `int` je celočíselné!). `7 / 2.0` = 3.5
+- `x++` zvýší o 1, `x += 5` přičte 5
+- `Math.Round(x, 2)`, `Math.Sqrt(x)`, `Math.Pow(x, y)`, `Math.Max(a, b)`
+
+=== UKAZKA Pozor na celočíselné dělení
+```
+int body = 7;
+int pocet = 2;
+double spatne = body / pocet;
+double dobre = (double)body / pocet;
+Console.WriteLine(spatne);
+Console.WriteLine(dobre);
+```
+> 1 | body=7 | | Celé číslo 7.
+> 2 | body=7; pocet=2 | | Celé číslo 2.
+> 3 | body=7; pocet=2; spatne=3 | | `7 / 2` jsou dvě `int` → **celočíselné dělení** = 3. Až potom se 3 uloží do `double` jako 3.0. Desetinná část je už ztracená!
+> 4 | body=7; pocet=2; spatne=3; dobre=3.5 | | `(double)body` je **přetypování**: 7 se změní na 7.0 a dělení už je desetinné → 3.5.
+> 5 | body=7; pocet=2; spatne=3; dobre=3.5 | 3 | Vypíše 3.
+> 6 | body=7; pocet=2; spatne=3; dobre=3.5 | 3.5 | Vypíše 3.5 (na českém Windows uvidíš "3,5" – výpis používá české nastavení).
+
+=== TIP Visual Studio: IntelliSense a chyby
+- Když píšeš, VS nabízí doplnění (**IntelliSense**). `Tab` nebo `Enter` doplní. `Ctrl+Mezerník` ho vyvolá ručně.
+- Napiš `cw` a dvakrát `Tab` → vznikne `Console.WriteLine();` (tzv. snippet). Další: `for`, `if`, `prop`, `ctor`, `try`.
+- Červená vlnovka = chyba kompilace. Najeď myší, nebo otevři **Error List** (Ctrl+\, E).
+- Zelená vlnovka = varování. Program poběží, ale něco je podezřelé – čti je!
+- Najeď myší na proměnnou → uvidíš její typ. `F12` = skok na definici.
+
+=== KVIZ Kvíz: proměnné a typy
+? Jaký typ použiješ pro cenu zboží v e-shopu?
+- int
+- double
++ decimal
+- string
+! `decimal` počítá desetinná čísla přesně. `double` má drobné zaokrouhlovací chyby (0.1 + 0.2 = 0.30000000000000004), což u peněz nechceš.
+
+? Co vypíše tento kód?
+```
+int a = 5;
+int b = a;
+a = 8;
+Console.WriteLine(b);
+```
++ 5
+- 8
+- 13
+- chybu
+! `b = a` zkopíruje **hodnotu** 5. Pozdější změna `a` už `b` neovlivní.
+
+? Kolik je `7 / 2` v C#, když jsou obě čísla `int`?
+- 3.5
++ 3
+- 4
+- chyba kompilace
+! Dělení dvou celých čísel je celočíselné – desetinná část se zahodí (nezaokrouhluje se!).
+
+? Co vrací `Console.ReadLine()`?
+- int
+- číslo nebo text podle toho, co uživatel napíše
++ string (text), případně null
+- char
+! Vždycky text. Číslo z něj musíš udělat převodem (`int.Parse`, `int.TryParse`).
+
+? Která klávesa spustí program S debuggerem?
++ F5
+- Ctrl+F5
+- F9
+- F10
+! F5 = Start Debugging. Ctrl+F5 = Start Without Debugging. F9 = breakpoint, F10 = krok.
+
+? Najdi chybu:
+```
+string vek = 25;
+```
+- chybí středník
++ do string nelze uložit číslo bez uvozovek
+- proměnná se nesmí jmenovat vek
+- kód je v pořádku
+! C# je silně typovaný. Buď `int vek = 25;`, nebo `string vek = "25";`.
+
+=== CVICENI Proměnné a výpočty
+@soubor Cviceni/Cv01_Promenne.cs
+@kontrola 1
+Otevři ve Visual Studiu soubor níže. Každá metoda obsahuje `throw new NotImplementedException();` – smaž ten řádek a napiš řešení podle komentáře nad metodou.
+Pak spusť aplikaci (F5) a v lekci zmáčkni **K** (nebo hlavní menu → 4 → 1).
+- Nevíš si rady? Napiš si mezivýsledky do proměnných a dej na řádek breakpoint (F9).
+- Vzorová řešení jsou ve složce `Reseni` – ale nejdřív to zkus sám!
+
+=== CVICENI Mini-projekt: Kalkulačka
+Napiš si vlastní **kalkulačku** jako nový projekt: v Solution Exploreru pravým tlačítkem na solution → Add → New Project → **Console App**.
+- zeptej se na dvě čísla a operaci (+, -, *, /)
+- vypiš výsledek
+- bonus: hlídej dělení nulou
+Až budeš hotový, porovnej se vzorem: hlavní menu → 6) Projekty → 1.

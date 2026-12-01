@@ -1,0 +1,158 @@
+@nazev Databáze: SQL, SQLite a Entity Framework Core
+@popis Základy SQL, připojení k databázi přes ADO.NET a Dapper, ORM Entity Framework Core, migrace a bezpečnost (SQL injection).
+@uroven Směr medior
+
+=== TEORIE Proč databáze
+CSV a JSON stačí na málo dat. Když potřebuješ **hledat**, **spojovat tabulky**, **víc uživatelů naráz** a **bezpečné ukládání** (transakce), použiješ databázi.
+- **SQLite** – databáze v jednom souboru, nic se neinstaluje. Ideální na učení a desktopové aplikace.
+- **SQL Server** (LocalDB je součástí Visual Studia), **PostgreSQL**, **MySQL** – serverové databáze.
+
+# SQL za 5 minut
+```
+CREATE TABLE Produkty (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Nazev TEXT NOT NULL,
+    Kategorie TEXT,
+    Cena REAL
+);
+INSERT INTO Produkty (Nazev, Kategorie, Cena) VALUES ('Jablko', 'Ovoce', 4.9);
+SELECT Nazev, Cena FROM Produkty WHERE Cena < 50 ORDER BY Nazev;
+SELECT Kategorie, COUNT(*), AVG(Cena) FROM Produkty GROUP BY Kategorie;
+UPDATE Produkty SET Cena = 5.5 WHERE Id = 1;
+DELETE FROM Produkty WHERE Id = 1;
+-- spojení tabulek
+SELECT o.Id, z.Jmeno, o.Celkem
+FROM Objednavky o JOIN Zakaznici z ON z.Id = o.ZakaznikId;
+```
+Všimni si podobnosti s LINQ: WHERE ~ Where, ORDER BY ~ OrderBy, GROUP BY ~ GroupBy.
+
+=== TEORIE ADO.NET a Dapper
+NuGet balíček `Microsoft.Data.Sqlite`:
+```
+using Microsoft.Data.Sqlite;
+
+using var spojeni = new SqliteConnection("Data Source=obchod.db");
+spojeni.Open();
+
+using var prikaz = spojeni.CreateCommand();
+prikaz.CommandText = "SELECT Nazev, Cena FROM Produkty WHERE Cena < $limit";
+prikaz.Parameters.AddWithValue("$limit", 50);        // PARAMETR – nikdy neskládej SQL z textu!
+
+using var ctecka = prikaz.ExecuteReader();
+while (ctecka.Read())
+    Console.WriteLine($"{ctecka.GetString(0)}: {ctecka.GetDouble(1)} Kč");
+```
+! **SQL injection**: `"... WHERE Nazev = '" + vstup + "'"` – když uživatel zadá `x'; DROP TABLE Produkty; --`, smaže ti tabulku. **Vždy parametry.**
+
+**Dapper** (NuGet) ušetří psaní: `var produkty = spojeni.Query<Produkt>("SELECT * FROM Produkty WHERE Cena < @limit", new { limit = 50 });`
+
+=== TEORIE Entity Framework Core (ORM)
+ORM mapuje třídy na tabulky – píšeš LINQ, EF vygeneruje SQL.
+NuGet: `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`.
+```
+public class Produkt
+{
+    public int Id { get; set; }                         // konvence: Id = primární klíč
+    public string Nazev { get; set; } = "";
+    public decimal Cena { get; set; }
+    public int KategorieId { get; set; }
+    public Kategorie Kategorie { get; set; } = null!;   // navigační vlastnost (vazba)
+}
+public class Kategorie
+{
+    public int Id { get; set; }
+    public string Nazev { get; set; } = "";
+    public List<Produkt> Produkty { get; set; } = new();
+}
+public class ObchodContext : DbContext
+{
+    public DbSet<Produkt> Produkty => Set<Produkt>();
+    public DbSet<Kategorie> Kategorie => Set<Kategorie>();
+    protected override void OnConfiguring(DbContextOptionsBuilder o) => o.UseSqlite("Data Source=obchod.db");
+}
+
+// použití
+using var db = new ObchodContext();
+db.Produkty.Add(new Produkt { Nazev = "Káva", Cena = 129, KategorieId = 1 });
+await db.SaveChangesAsync();
+
+var levne = await db.Produkty
+    .Include(p => p.Kategorie)                // načti i kategorii (JOIN)
+    .Where(p => p.Cena < 100)
+    .OrderBy(p => p.Nazev)
+    .ToListAsync();
+```
+# Migrace – změny schématu databáze
+Package Manager Console (Tools → NuGet → Package Manager Console):
+```
+Add-Migration Uvodni          // vytvoří C# soubor se změnami
+Update-Database               // provede je v databázi
+```
+! Pozor na **N+1 problém**: v cyklu `foreach (var p in produkty) p.Kategorie.Nazev` bez `Include` udělá EF dotaz pro každý produkt. Sleduj generované SQL (`o.LogTo(Console.WriteLine)`).
+
+=== UKAZKA Jak EF Core přeloží LINQ na SQL
+```
+var dotaz = db.Produkty
+    .Where(p => p.Cena < 100)
+    .OrderBy(p => p.Nazev)
+    .Select(p => new { p.Nazev, p.Cena });
+var vysledek = await dotaz.ToListAsync();
+```
+> 1 | dotaz=IQueryable<Produkt> | | `db.Produkty` není seznam v paměti, ale `IQueryable` – popis dotazu, který zatím **nic nenačetl**.
+> 2 | dotaz=…WHERE Cena < 100 | | `Where` se nepřeloží na C# cyklus, ale přidá se do **stromu výrazu** (expression tree).
+> 3 | dotaz=…ORDER BY Nazev | | Řazení se taky přidá do dotazu – bude ho dělat databáze.
+> 4 | dotaz=SELECT Nazev, Cena … | | `Select` způsobí, že se načtou jen 2 sloupce, ne celé řádky. Šetří to síť i paměť.
+> 5 | vysledek=[{Káva, 89}, {Mléko, 24.9}, …] | SQL: SELECT "p"."Nazev", "p"."Cena" FROM "Produkty" AS "p" WHERE "p"."Cena" < 100.0 ORDER BY "p"."Nazev" | Až `ToListAsync` dotaz **odešle** do databáze jako jedno SQL a výsledek převede na objekty.
+
+=== TIP Visual Studio: databáze
+- **SQL Server Object Explorer** (View) – LocalDB je součástí VS: pravým → Add New Database, tabulky, data, dotazy.
+- **Server Explorer** – připojení k databázím.
+- Pro SQLite: rozšíření **SQLite and SQL Server Compact Toolbox** (Extensions → Manage Extensions) nebo program DB Browser for SQLite.
+- **Package Manager Console** – Add-Migration, Update-Database.
+- V debuggeru na IQueryable najeď myší → **Query** – EF Core ukáže SQL, které vygeneruje (`ToQueryString()`).
+
+=== KVIZ Kvíz: databáze
+? Jak se bráníš SQL injection?
+- kontrolou, že vstup neobsahuje DROP
++ parametrizovanými dotazy
+- uvozovkami kolem textu
+- šifrováním databáze
+! Parametry se nikdy neinterpretují jako SQL. Ruční "čištění" vstupu se vždycky dá obejít.
+
+? Co dělá `Include(p => p.Kategorie)` v EF Core?
++ načte spolu s produkty i jejich kategorie (JOIN)
+- přidá kategorii do databáze
+- vyfiltruje produkty bez kategorie
+- seřadí podle kategorie
+! Bez Include by navigační vlastnost zůstala null (nebo by se dotazovalo pro každý řádek zvlášť).
+
+? Kdy se dotaz EF Core skutečně provede v databázi?
+- při volání Where
++ při materializaci: ToList, First, Count, foreach…
+- při vytvoření DbContext
+- při kompilaci
+! Stejně jako odložené vyhodnocení u LINQ.
+
+? Co je primární klíč?
+- nejdůležitější sloupec podle abecedy
++ sloupec (nebo sloupce), který jednoznačně identifikuje řádek
+- heslo k databázi
+- první řádek tabulky
+! Typicky Id s automatickým číslováním.
+
+? Co vytvoří příkaz Add-Migration?
+- novou databázi na serveru
++ soubor s C# kódem popisujícím změny schématu
+- zálohu dat
+- nový DbContext
+! Změny se provedou až příkazem Update-Database.
+
+=== CVICENI Projekt: Evidence výdajů s databází
+Přepiš projekt Evidence výdajů (projekt 6) z CSV na **SQLite + EF Core**:
+- entity `Vydaj` a `Kategorie` (vazba 1:N), DbContext, první migrace
+- import dat z `Data/vydaje.csv` při prvním spuštění
+- přehledy pomocí LINQ (součty podle kategorií a měsíců) – zkontroluj vygenerované SQL přes `LogTo`
+- přidání, úprava, smazání výdaje
+- logiku dej do třídy `VydajeService`, která dostane DbContext v konstruktoru
+- bonus: WinForms rozhraní s DataGridView
+- bonus 2: integrační testy s databází v paměti (`Data Source=:memory:`)

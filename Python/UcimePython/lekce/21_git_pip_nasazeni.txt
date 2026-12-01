@@ -1,0 +1,158 @@
+@nazev Git, balíčky, logování a nasazení
+@popis Verzování v Gitu ve Visual Studiu, větve a pull requesty, .gitignore, pyproject.toml, logování do souboru a jak program předat ostatním (PyInstaller).
+@uroven Směr medior
+
+=== TEORIE Git – proč a jak
+**Git** zaznamenává historii změn. Můžeš se vrátit k funkční verzi, vidíš kdo co změnil a víc lidí může pracovat najednou.
+- **repozitář** (repo) = projekt s historií
+- **commit** = uložený snímek změn se zprávou ("Přidán export do CSV")
+- **větev** (branch) = paralelní linie vývoje; `main` je hlavní
+- **merge** = spojení větve zpět
+- **remote** = kopie na serveru (GitHub, GitLab, Azure DevOps); **push** = odeslat, **pull** = stáhnout
+```
+git init
+git add .
+git commit -m "První verze evidence výdajů"
+git switch -c export-pdf          # nová větev
+git push -u origin export-pdf
+```
+# Pull request (PR)
+Ve firmě se do `main` nepíše přímo: uděláš větev, pushneš ji a otevřeš **pull request**. Kolega udělá **code review**, automatické testy (CI) proběhnou a teprve pak se větev sloučí.
+
+# Dobrý commit
+- malý, jedna logická změna
+- zpráva v rozkazovacím způsobu, co a proč: "Oprav výpočet DPH u nulové sazby"
+
+=== TEORIE .gitignore a tajné údaje
+Do Gitu **nepatří**: `.venv/`, `__pycache__/`, `*.pyc`, `.vs/` (nastavení VS), `dist/`, `build/`, logy, databáze s ostrými daty a hlavně **hesla a klíče** (`.env`).
+```
+# .gitignore
+.venv/
+__pycache__/
+.vs/
+dist/
+build/
+*.log
+.env
+```
+! Co jednou pushneš, zůstane v historii, i když to pak smažeš. Uniklý klíč je potřeba **zneplatnit**, ne jen smazat.
+
+=== TIP Visual Studio: Git
+- **Git → Create Git Repository** – založí repo a rovnou může vytvořit i repozitář na GitHubu.
+- Okno **Git Changes** (Ctrl+0, Ctrl+G): vidíš změněné soubory, napíšeš zprávu, **Commit All**, pak **Push** (šipka nahoru).
+- Dole ve stavovém řádku přepínáš a vytváříš **větve**.
+- **Git → View Branch History** – graf historie. Pravým na soubor → **Git → View History / Blame** (kdo napsal který řádek).
+- Konflikty při merge řeší VS ve **Merge Editoru**: vlevo jejich, vpravo tvoje, dole výsledek.
+
+=== TEORIE Balíčkování: pyproject.toml
+Moderní Python projekt popisuje soubor **pyproject.toml** – název, verze, závislosti, nastavení nástrojů:
+```
+[project]
+name = "ucetnictvi"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = ["requests>=2.31"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+ucetnictvi = "ucetnictvi.main:main"     # po instalaci vznikne příkaz ucetnictvi
+
+[tool.ruff]
+line-length = 100
+```
+`pip install -e .` nainstaluje tvůj projekt v "editovatelném" režimu – změny v kódu se projeví hned.
+**Sémantické verzování**: `MAJOR.MINOR.PATCH` – 2.0.0 rozbíjí kompatibilitu, 1.3.0 přidává funkce, 1.2.1 opravuje chyby.
+
+=== TEORIE Logování v produkci
+V hotové aplikaci uživatel konzoli nevidí. Chyby musí jít do **logu**:
+```
+import logging
+from logging.handlers import RotatingFileHandler
+
+def nastav_logovani():
+    handler = RotatingFileHandler("ucetnictvi.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    logging.basicConfig(level=logging.INFO, handlers=[handler],
+                        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
+
+log = logging.getLogger(__name__)
+try:
+    importuj(cesta)
+except Exception:
+    log.exception("Import selhal: %s", cesta)    # zapíše i celý traceback
+    raise
+```
+- každý modul: `log = logging.getLogger(__name__)`
+- `RotatingFileHandler` – log neroste donekonečna
+- do logu **nikdy** nepiš hesla a osobní údaje
+
+=== TEORIE Jak program předat ostatním
+- **Jako balíček** pro programátory: `python -m build` → soubor `.whl`, případně nahrát na PyPI
+- **Jako .exe** pro běžné uživatele: **PyInstaller**
+```
+pip install pyinstaller
+pyinstaller --onefile --windowed --name Ucetnictvi --add-data "data;data" main.py
+```
+  - `--onefile` = jeden .exe, `--windowed` = bez černé konzole (pro GUI)
+  - výsledek je ve složce `dist/`; datové soubory hledej přes `sys._MEIPASS` nebo vedle .exe
+  - antivir občas .exe z PyInstalleru podezírá – řeší se podepsáním
+- **Jako webová aplikace**: FastAPI/Django na serveru, často v **Dockeru** (`Dockerfile`) na cloudu (Azure, AWS…)
+- **CI/CD** (GitHub Actions, Azure Pipelines): při každém pushi automaticky testy, lint a sestavení
+
+=== UKAZKA Logger s více úrovněmi
+```
+import logging, io
+vystup = io.StringIO()
+logging.basicConfig(stream=vystup, level=logging.INFO, format="%(levelname)s: %(message)s", force=True)   #> Logujeme do paměti, abychom výsledek mohli vypsat. Normálně do souboru.
+log = logging.getLogger("import")
+log.debug("Detail pro vývojáře")          #> Úroveň DEBUG je pod nastavenou INFO → nezapíše se.
+log.info("Načítám %d řádků", 120)        #> Parametry `%d` se doplní, až když se zpráva opravdu zapisuje.
+try:
+    int("dvanáct")
+except ValueError:
+    log.warning("Řádek 7 přeskočen: špatné číslo")
+print(vystup.getvalue())
+```
+
+=== KVIZ Kvíz: Git a nasazení
+? Co do Gitu NEpatří?
+- zdrojové .py soubory
+- requirements.txt / pyproject.toml
++ složka .venv a soubor .env s hesly
+- README.md
+! Generované věci a tajemství patří do .gitignore.
+
+? Omylem jsi pushnul API klíč. Co uděláš?
+- smažu soubor dalším commitem a je hotovo
++ klíč okamžitě zneplatním/vyměním, pak ho odstraním z kódu
+- přejmenuju repozitář
+- nic, nikdo si toho nevšimne
+! Historie Gitu si klíč pamatuje a roboti GitHub prohledávají během minut.
+
+? K čemu je pull request?
++ ke kontrole změn (code review a testy) před sloučením do hlavní větve
+- ke stažení změn ze serveru
+- k vytvoření nového repozitáře
+- ke smazání větve
+! Pull (stáhnout) a pull request jsou dvě různé věci.
+
+? Co znamená verze 2.0.0 oproti 1.4.3 podle sémantického verzování?
+- opravy chyb
+- nové funkce, kompatibilní
++ změny, které mohou rozbít kompatibilitu
+- nic, čísla jsou libovolná
+! MAJOR.MINOR.PATCH.
+
+? Jak udělat z Python GUI aplikace .exe bez konzolového okna?
+- python -m exe main.py
++ pyinstaller --onefile --windowed main.py
+- přejmenovat main.py na main.exe
+- Visual Studio → Build → Publish
+! --windowed potlačí konzoli, --onefile zabalí vše do jednoho souboru.
+
+=== CVICENI Mini-projekt: Vydej svůj program
+- Založ ve VS Git repozitář pro svou evidenci výdajů, s `.gitignore`. Udělej aspoň 3 smysluplné commity.
+- Nový export udělej ve větvi a slouč ji (merge) zpět.
+- Přidej logování do souboru s rotací.
+- Zabal GUI verzi PyInstallerem do .exe a pošli ji kamarádovi.

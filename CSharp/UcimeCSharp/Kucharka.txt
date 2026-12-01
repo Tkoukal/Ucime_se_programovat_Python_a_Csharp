@@ -1,0 +1,373 @@
+## Přečíst celý textový soubor
+@klice soubor text načíst číst txt file read
+```
+string text = File.ReadAllText(cesta, Encoding.UTF8);
+string[] radky = File.ReadAllLines(cesta);
+foreach (var r in File.ReadLines(cesta)) { }   // velké soubory – po řádcích
+```
+Namespace: `System.IO`. Lekce 11.
+
+## Zapsat nebo připsat do textového souboru
+@klice soubor zapsat uložit write append log
+```
+File.WriteAllText(cesta, text);                  // přepíše
+File.AppendAllText(cesta, "řádek" + Environment.NewLine);
+using var w = new StreamWriter(cesta, append: true);
+w.WriteLine("ahoj");
+```
+
+## Načíst CSV soubor (český Excel – středník, desetinná čárka)
+@klice csv excel tabulka načíst středník import
+```
+var cz = CultureInfo.GetCultureInfo("cs-CZ");
+var seznam = new List<Produkt>();
+foreach (var radek in File.ReadLines(cesta).Skip(1))   // bez hlavičky
+{
+    if (string.IsNullOrWhiteSpace(radek)) continue;
+    var s = radek.Split(';');
+    seznam.Add(new Produkt(s[0], s[1], decimal.Parse(s[2], cz), int.Parse(s[3])));
+}
+```
+Na složité CSV (uvozovky, středníky v textu) použij NuGet **CsvHelper**. Lekce 11.
+
+## Uložit seznam do CSV
+@klice csv export uložit zapsat excel
+```
+var radky = new List<string> { "Nazev;Cena" };
+radky.AddRange(produkty.Select(p => $"{p.Nazev};{p.Cena.ToString(cz)}"));
+File.WriteAllLines(cesta, radky, Encoding.UTF8);
+```
+
+## Přečíst XML soubor
+@klice xml načíst číst xdocument element atribut
+```
+using System.Xml.Linq;
+var doc = XDocument.Load(cesta);
+foreach (var kniha in doc.Descendants("kniha"))
+{
+    string nazev = (string)kniha.Element("nazev")!;
+    int rok = (int)kniha.Attribute("rok")!;
+}
+```
+Lekce 12.
+
+## Vytvořit a uložit XML
+@klice xml zapsat vytvořit uložit export
+```
+var doc = new XDocument(
+    new XElement("knihovna",
+        knihy.Select(k => new XElement("kniha",
+            new XAttribute("rok", k.Rok),
+            new XElement("nazev", k.Nazev)))));
+doc.Save(cesta);
+```
+
+## Převést objekt na JSON a zpět
+@klice json serializace uložit načíst api
+```
+using System.Text.Json;
+string json = JsonSerializer.Serialize(objekt, new JsonSerializerOptions { WriteIndented = true });
+var zpet = JsonSerializer.Deserialize<List<Produkt>>(json);
+```
+
+## Kde jsou Plocha, Dokumenty, AppData, Temp
+@klice cesta složka plocha dokumenty appdata temp windows uživatel
+```
+Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);   // nastavení aplikace
+Path.GetTempPath();
+AppContext.BaseDirectory;      // složka s .exe
+```
+Lekce 13.
+
+## Složit cestu, zjistit příponu nebo název souboru
+@klice cesta path přípona název soubor složka
+```
+string cesta = Path.Combine(slozka, "data", "soubor.csv");
+Path.GetFileName(cesta);                    // soubor.csv
+Path.GetFileNameWithoutExtension(cesta);    // soubor
+Path.GetExtension(cesta);                   // .csv
+Path.GetDirectoryName(cesta);
+```
+
+## Vypsat soubory ve složce (i v podsložkách)
+@klice složka soubory výpis hledat directory rekurze
+```
+foreach (var f in Directory.GetFiles(slozka, "*.pdf", SearchOption.AllDirectories)) { }
+var info = new DirectoryInfo(slozka);
+foreach (var f in info.EnumerateFiles()) Console.WriteLine($"{f.Name} {f.Length} {f.LastWriteTime}");
+```
+Bezpečně i se složkami bez přístupu: `new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }`.
+
+## Vytvořit, kopírovat, přesunout, smazat soubor nebo složku
+@klice kopírovat přesunout smazat vytvořit složka soubor
+```
+Directory.CreateDirectory(cesta);
+File.Copy(z, na, overwrite: true);
+File.Move(z, na);
+File.Delete(cesta);
+Directory.Delete(cesta, recursive: true);
+bool je = File.Exists(cesta) || Directory.Exists(cesta);
+```
+
+## Sledovat změny ve složce
+@klice sledovat změna složka watcher nový soubor
+```
+var w = new FileSystemWatcher(slozka, "*.csv") { EnableRaisingEvents = true };
+w.Created += (s, e) => Console.WriteLine($"Nový: {e.FullPath}");
+```
+
+## Zjistit disky a volné místo
+@klice disk místo drive volno
+```
+foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+    Console.WriteLine($"{d.Name} {d.AvailableFreeSpace / 1e9:0.0} GB volno z {d.TotalSize / 1e9:0.0} GB");
+```
+
+## Spustit program, otevřít soubor nebo web
+@klice spustit proces program otevřít web url pdf process
+```
+using System.Diagnostics;
+Process.Start("notepad.exe", "poznamka.txt");
+Process.Start(new ProcessStartInfo("https://learn.microsoft.com") { UseShellExecute = true });
+Process.Start(new ProcessStartInfo(@"C:\faktura.pdf") { UseShellExecute = true });
+```
+
+## Spustit příkaz a přečíst jeho výstup
+@klice příkaz cmd powershell výstup proces
+```
+var psi = new ProcessStartInfo("cmd.exe", "/c ipconfig") { RedirectStandardOutput = true, UseShellExecute = false };
+using var p = Process.Start(psi)!;
+string vystup = p.StandardOutput.ReadToEnd();
+p.WaitForExit();
+```
+
+## Informace o počítači a uživateli
+@klice počítač uživatel systém windows verze procesor
+```
+Environment.MachineName; Environment.UserName; Environment.OSVersion;
+Environment.ProcessorCount; Environment.Is64BitOperatingSystem;
+System.Runtime.InteropServices.RuntimeInformation.OSDescription;
+```
+
+## Číst z registru Windows
+@klice registr registry windows nastavení
+```
+using Microsoft.Win32;
+using var k = Registry.CurrentUser.OpenSubKey(@"Software\MojeFirma\MojeAplikace");
+var hodnota = k?.GetValue("PosledniSoubor") as string;
+```
+Zapisuj jen do vlastní větve v HKCU. Nastavení raději do JSON v AppData.
+
+## Pracovat s datem a časem
+@klice datum čas den rozdíl formát datetime timespan
+```
+DateTime ted = DateTime.Now;
+DateTime zitra = DateTime.Today.AddDays(1);
+int dni = (new DateTime(2026, 12, 24) - DateTime.Today).Days;
+bool vikend = ted.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+string text = ted.ToString("d. M. yyyy HH:mm");
+DateTime.TryParse("24.12.2026", CultureInfo.GetCultureInfo("cs-CZ"), DateTimeStyles.None, out var d);
+```
+
+## Změřit, jak dlouho něco trvá
+@klice měřit čas výkon rychlost stopwatch
+```
+var sw = Stopwatch.StartNew();
+Prace();
+Console.WriteLine($"{sw.ElapsedMilliseconds} ms");
+```
+
+## Náhodné číslo, náhodný prvek, zamíchat
+@klice náhodné random zamíchat losovat
+```
+int kostka = Random.Shared.Next(1, 7);            // 1–6
+var prvek = seznam[Random.Shared.Next(seznam.Count)];
+var zamichane = seznam.OrderBy(_ => Random.Shared.Next()).ToList();
+Random.Shared.Shuffle(pole);                      // .NET 8
+```
+
+## Bezpečně převést text na číslo
+@klice převod číslo parse tryparse vstup validace
+```
+if (int.TryParse(text, out int cislo)) { /* OK */ } else { /* chyba */ }
+decimal.TryParse(text, NumberStyles.Number, CultureInfo.GetCultureInfo("cs-CZ"), out decimal castka);
+```
+Lekce 7.
+
+## Formátovat čísla, měnu a procenta
+@klice formát číslo měna procenta zaokrouhlit tisíce
+```
+$"{castka:N2} Kč"     // 1 234,50 Kč
+$"{podil:P1}"         // 12,5 %
+$"{cislo:D5}"         // 00042
+$"{x,10}"             // zarovnat doprava na 10 znaků
+Math.Round(x, 2, MidpointRounding.AwayFromZero)
+```
+
+## Najít, seřadit, seskupit data (LINQ)
+@klice linq filtr hledat seřadit seskupit součet průměr
+```
+var vysledek = produkty.Where(p => p.Cena < 100).OrderBy(p => p.Nazev).ToList();
+var soucty = produkty.GroupBy(p => p.Kategorie).Select(g => new { g.Key, Celkem = g.Sum(p => p.Cena) });
+var nejdrazsi = produkty.MaxBy(p => p.Cena);
+bool existuje = produkty.Any(p => p.Skladem == 0);
+```
+Lekce 10.
+
+## Regulární výraz – ověřit e-mail, najít čísla
+@klice regex regulární výraz email validace najít nahradit
+```
+using System.Text.RegularExpressions;
+bool ok = Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+foreach (Match m in Regex.Matches(text, @"\d+")) Console.WriteLine(m.Value);
+string bezMezer = Regex.Replace(text, @"\s+", " ");
+```
+
+## Stáhnout data z webu / zavolat REST API
+@klice web http api stáhnout json internet httpclient
+```
+private static readonly HttpClient Http = new();
+string html = await Http.GetStringAsync(url);
+var data = await Http.GetFromJsonAsync<Odpoved>(url);       // using System.Net.Http.Json
+var res = await Http.PostAsJsonAsync(url, objekt);
+res.EnsureSuccessStatusCode();
+```
+Lekce 17.
+
+## Udělat něco na pozadí, aby okno nezamrzlo
+@klice async await zamrzlé okno pozadí vlákno task
+```
+private async void btnNacti_Click(object sender, EventArgs e)
+{
+    btnNacti.Enabled = false;
+    var data = await Task.Run(() => NactiVelkySoubor(cesta));
+    dgv.DataSource = data;
+    btnNacti.Enabled = true;
+}
+```
+Lekce 15 a 17.
+
+## Připojit se k databázi SQLite
+@klice databáze sql sqlite dotaz ado ef
+```
+using Microsoft.Data.Sqlite;    // NuGet
+using var con = new SqliteConnection("Data Source=data.db");
+con.Open();
+var cmd = con.CreateCommand();
+cmd.CommandText = "SELECT Nazev FROM Produkty WHERE Cena < $c";
+cmd.Parameters.AddWithValue("$c", 100);
+using var r = cmd.ExecuteReader();
+while (r.Read()) Console.WriteLine(r.GetString(0));
+```
+Lekce 19. Vždy parametry – kvůli SQL injection.
+
+## GUI: jakou komponentu na co použít
+@klice gui komponenta winforms formulář tlačítko textbox ovládací prvek
+| chci… | komponenta
+| zobrazit text | Label
+| zadat text / heslo | TextBox (UseSystemPasswordChar)
+| zadat číslo | NumericUpDown
+| zadat datum | DateTimePicker
+| vybrat jednu z mnoha | ComboBox (DropDownList) / RadioButton
+| ano/ne | CheckBox
+| seznam položek | ListBox / CheckedListBox / ListView
+| tabulka dat | DataGridView
+| strom (složky, kategorie) | TreeView
+| obrázek | PictureBox
+| menu / panel nástrojů / stavový řádek | MenuStrip / ToolStrip / StatusStrip
+| záložky | TabControl
+| dvě části s posuvnou přepážkou | SplitContainer
+| rozložení do mřížky | TableLayoutPanel
+| průběh | ProgressBar
+| opakovaná akce | Timer
+| vybrat soubor / složku | OpenFileDialog / SaveFileDialog / FolderBrowserDialog
+| upozornit na chybu u políčka | ErrorProvider
+| ikona u hodin | NotifyIcon
+Vyzkoušej je v GUI projektu **Galerie komponent**. Lekce 14–15.
+
+## GUI: vybrat soubor dialogem a otevřít ho
+@klice dialog otevřít soubor vybrat openfiledialog gui
+```
+using var dlg = new OpenFileDialog { Filter = "CSV|*.csv|Všechny soubory|*.*" };
+if (dlg.ShowDialog(this) == DialogResult.OK)
+    txtObsah.Text = File.ReadAllText(dlg.FileName);
+```
+
+## GUI: zobrazit data v tabulce
+@klice tabulka datagridview gui zobrazit data
+```
+dgv.DataSource = new BindingSource { DataSource = new BindingList<Produkt>(produkty) };
+dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+var vybrany = dgv.CurrentRow?.DataBoundItem as Produkt;
+```
+
+## GUI: zeptat se uživatele (Ano/Ne)
+@klice messagebox dotaz potvrzení ano ne dialog
+```
+if (MessageBox.Show("Opravdu smazat?", "Potvrzení", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+    Smaz();
+```
+
+## GUI: otevřít druhé okno a předat mu data
+@klice druhé okno formulář dialog předat data showdialog
+```
+using var detail = new DetailForm(produkt);      // data konstruktorem
+if (detail.ShowDialog(this) == DialogResult.OK)  // v DetailForm: DialogResult = DialogResult.OK; Close();
+    produkt = detail.Vysledek;
+```
+
+## Zkopírovat text do schránky
+@klice schránka clipboard kopírovat vložit
+```
+Clipboard.SetText(text);          // WinForms (vyžaduje [STAThread])
+string obsah = Clipboard.GetText();
+```
+
+## Kódování: rozsypaná čeština (Ä›, Å¡)
+@klice kódování čeština diakritika utf8 1250 rozsypané znaky
+- Soubor je ve Windows-1250, ale čteš ho jako UTF-8 (nebo obráceně).
+```
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+string text = File.ReadAllText(cesta, Encoding.GetEncoding(1250));
+```
+- V konzoli: `Console.OutputEncoding = Encoding.UTF8;`
+
+## Odstranit diakritiku (pro hledání, URL, názvy souborů)
+@klice diakritika háčky čárky odstranit normalizovat
+```
+string BezDiakritiky(string s) => new string(s.Normalize(NormalizationForm.FormD)
+    .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+```
+
+## Logovat do souboru
+@klice log logování serilog chyba záznam
+```
+// NuGet Serilog, Serilog.Sinks.File, Serilog.Sinks.Console
+Log.Logger = new LoggerConfiguration().WriteTo.Console().WriteTo.File("logy/app-.log", rollingInterval: RollingInterval.Day).CreateLogger();
+Log.Information("Načteno {Pocet} záznamů", n);
+Log.Error(ex, "Import selhal");
+```
+Lekce 21.
+
+## Excel .xlsx bez Excelu
+@klice excel xlsx tabulka export import
+```
+// NuGet ClosedXML
+using var wb = new XLWorkbook();
+var ws = wb.AddWorksheet("Produkty");
+ws.Cell(1, 1).InsertTable(produkty);
+wb.SaveAs("produkty.xlsx");
+```
+
+## Hledám chybu – co dělat
+@klice chyba bug nefunguje debug ladění výjimka spadne
+1. Přečti si **celou** chybovou hlášku a stack trace (soubor a řádek).
+2. Zopakuj chybu se stejným vstupem.
+3. Breakpoint (F9) těsně před místo chyby, F5, sleduj **Locals**.
+4. Krokuj F10/F11 a porovnávej hodnoty s očekáváním.
+5. Program se chová divně bez výjimky? **Exception Settings** (Ctrl+Alt+E) → zaškrtni CLR Exceptions.
+6. Chyba jen u jednoho záznamu → **podmíněný breakpoint**.
+7. Zkus kód izolovat do malého příkladu.
+Lekce 8.

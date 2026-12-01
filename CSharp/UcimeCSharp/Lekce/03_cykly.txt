@@ -1,0 +1,181 @@
+@nazev Cykly – opakování kódu
+@popis for, while, do-while, foreach, break a continue. Jak cyklus krokovat v debuggeru.
+@uroven Základy
+
+=== TEORIE Proč cykly
+Když chceš něco udělat 100×, nebudeš to psát 100×. **Cyklus** opakuje blok kódu, dokud platí podmínka.
+
+# for – když víš, kolikrát
+```
+for (int i = 0; i < 5; i++)
+{
+    Console.WriteLine(i);     // 0 1 2 3 4
+}
+```
+Hlavička má 3 části oddělené středníkem:
+- `int i = 0` – **inicializace** (provede se jednou na začátku)
+- `i < 5` – **podmínka** (kontroluje se PŘED každým průchodem)
+- `i++` – **krok** (provede se PO každém průchodu)
+
+# while – dokud platí podmínka
+```
+int n = 100;
+while (n > 1)
+{
+    n = n / 2;
+}
+```
+# do-while – aspoň jednou
+```
+string odpoved;
+do
+{
+    Console.Write("Pokračovat (a/n)? ");
+    odpoved = Console.ReadLine();
+} while (odpoved != "a" && odpoved != "n");
+```
+# foreach – projdi všechny prvky kolekce
+```
+foreach (char znak in "ahoj")
+    Console.WriteLine(znak);
+```
+
+=== UKAZKA for cyklus: součet 1 až 4
+```
+int soucet = 0;
+for (int i = 1; i <= 4; i++)
+{
+    soucet += i;
+}
+Console.WriteLine(soucet);
+```
+> 1 | soucet=0 | | Připravíme si "sběrnou" proměnnou, začíná na 0.
+> 2 | soucet=0; i=1 | | Inicializace: `i = 1`. Podmínka `1 <= 4` platí → jdeme dovnitř.
+> 4 | soucet=1; i=1 | | `soucet += i` je zkratka pro `soucet = soucet + i` → 0 + 1 = 1.
+> 2 | soucet=1; i=2 | | Konec těla → provede se `i++` (i = 2). Pak test `2 <= 4` → platí.
+> 4 | soucet=3; i=2 | | 1 + 2 = 3.
+> 2 | soucet=3; i=3 | | i++ → 3, `3 <= 4` platí.
+> 4 | soucet=6; i=3 | | 3 + 3 = 6.
+> 2 | soucet=6; i=4 | | i++ → 4, `4 <= 4` platí (je tam `<=`!).
+> 4 | soucet=10; i=4 | | 6 + 4 = 10.
+> 2 | soucet=10; i=5 | | i++ → 5, `5 <= 4` **neplatí** → cyklus končí. Proměnná `i` mimo cyklus už neexistuje.
+> 6 | soucet=10 | 10 | Vypíšeme výsledek 10.
+
+=== UKAZKA break a continue
+```
+for (int i = 1; i <= 10; i++)
+{
+    if (i % 2 == 0) continue;
+    if (i > 5) break;
+    Console.WriteLine(i);
+}
+```
+> 1 | i=1 | | Začínáme s i = 1.
+> 3 | i=1 | | 1 % 2 = 1, není sudé → `continue` se neprovede.
+> 4 | i=1 | | 1 > 5? ne.
+> 5 | i=1 | 1 | Vypíše 1.
+> 3 | i=2 | | i = 2 je sudé → `continue` = **přeskoč zbytek těla** a jdi rovnou na další průchod.
+> 3 | i=3 | | i = 3, liché.
+> 5 | i=3 | 3 | Vypíše 3.
+> 5 | i=5 | 5 | (i = 4 se přeskočilo) i = 5 → vypíše 5.
+> 3 | i=6 | | 6 je sudé → continue.
+> 4 | i=7 | | i = 7: 7 > 5 → `break` = **okamžitě ukonči celý cyklus**. Čísla 8, 9, 10 se už vůbec nezkouší.
+
+=== TEORIE Nekonečný cyklus a vnořené cykly
+! Nejčastější chyba: podmínka nikdy nepřestane platit → program "zamrzne".
+```
+int i = 0;
+while (i < 10)
+{
+    Console.WriteLine(i);
+    // zapomněl jsem i++  → nekonečný cyklus!
+}
+```
+Ve VS ho zastavíš tlačítkem **Break All** (Ctrl+Alt+Break) – debugger ti ukáže, kde přesně program je – nebo Stop (Shift+F5).
+
+# Vnořené cykly
+Cyklus v cyklu – např. tabulka malé násobilky:
+```
+for (int radek = 1; radek <= 3; radek++)
+{
+    for (int sloupec = 1; sloupec <= 3; sloupec++)
+        Console.Write($"{radek * sloupec,4}");
+    Console.WriteLine();
+}
+```
+`{x,4}` zarovná číslo doprava na 4 znaky.
+
+=== TIP Visual Studio: krokování cyklu
+1. Klikni do šedého pruhu vlevo vedle řádku uvnitř cyklu → červená tečka (breakpoint, F9).
+2. F5 – program se zastaví na breakpointu.
+3. F10 – provede jeden řádek. Sleduj okno **Locals** (Debug → Windows → Locals): hodnota, která se změnila, je **červeně**.
+4. Pravým tlačítkem na breakpoint → **Conditions…** → `i == 50`. Debugger se zastaví jen v 50. průchodu – nemusíš mačkat F10 padesátkrát!
+5. **Run to Cursor** (Ctrl+F10) – dojede až na řádek, kde je kurzor.
+
+=== KVIZ Kvíz: cykly
+? Kolikrát se vypíše "Ahoj"?
+```
+for (int i = 0; i < 3; i++)
+    Console.WriteLine("Ahoj");
+```
+- 2
++ 3
+- 4
+- nekonečněkrát
+! i nabývá 0, 1, 2. Při i = 3 podmínka `3 < 3` neplatí.
+
+? Co vypíše kód?
+```
+int n = 1;
+while (n < 20)
+    n = n * 3;
+Console.WriteLine(n);
+```
+- 9
+- 20
++ 27
+- 81
+! 1 → 3 → 9 → 27. Při 27 podmínka `27 < 20` neplatí, cyklus končí a vypíše se 27.
+
+? Čím se liší `do-while` od `while`?
++ tělo do-while proběhne vždy aspoň jednou
+- do-while je rychlejší
+- while neumí break
+- ničím
+! do-while testuje podmínku až NA KONCI průchodu.
+
+? Co udělá `continue`?
+- ukončí celý cyklus
++ přeskočí zbytek aktuálního průchodu a pokračuje dalším
+- ukončí program
+- zopakuje aktuální průchod
+! Na rozdíl od `break`, který cyklus ukončí úplně.
+
+? Najdi chybu (má vypsat 10, 9, … 1):
+```
+for (int i = 10; i > 0; i++)
+    Console.WriteLine(i);
+```
+- podmínka má být i >= 0
++ i++ má být i-- (jinak nekonečný cyklus)
+- chybí složené závorky
+- nelze začínat od 10
+! i roste, takže podmínka `i > 0` platí pořád (dokud int nepřeteče). Odpočet potřebuje `i--`.
+
+? Jaký cyklus je nejvhodnější pro projití všech prvků seznamu?
+- do-while
+- while
++ foreach
+- goto
+! `foreach (var prvek in seznam)` – nejčitelnější, nemusíš řešit indexy.
+
+=== CVICENI Cykly
+@soubor Cviceni/Cv03_Cykly.cs
+@kontrola 3
+Procvič si všechny druhy cyklů: součet, faktoriál, dělitele, odpočet, prvočíslo, trojúhelník z hvězdiček, ciferný součet a cyklus s break/continue.
+- Kontrola má časový limit 3 s – když napíšeš nekonečný cyklus, ohlásí to.
+- Výsledek je jiný, než čekáš? Dej breakpoint do cyklu a sleduj proměnné v okně Locals.
+
+=== CVICENI Mini-projekt: Hádání čísla
+Počítač si "myslí" číslo 1–100 (`Random.Shared.Next(1, 101)`) a ty hádáš. Po každém pokusu napíše "víc" / "míň". Na konci vypíše počet pokusů.
+Vzor: hlavní menu → 6) Projekty → 2.

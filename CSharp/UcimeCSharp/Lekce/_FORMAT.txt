@@ -1,0 +1,43 @@
+FORMÁT SOUBORU LEKCE  (stejný pro všechny jazyky – C#, Python, později JavaScript…)
+==================================================================================
+
+Soubor se jmenuje NN_nazev.txt (NN = číslo lekce). Soubory začínající "_" se ignorují.
+Kódování UTF-8.
+
+Hlavička:
+  @nazev Název lekce
+  @popis Krátký popis, co se naučíš
+  @uroven Základy | Pokročilé základy | Praxe | Směr medior
+
+Sekce začínají řádkem "=== TYP Nadpis":
+
+=== TEORIE Nadpis
+  Obyčejný text. Podporuje:
+    # Podnadpis
+    - odrážka
+    ! varování (červeně)
+    `kód v textu`  a  **zvýraznění**
+    ``` blok kódu ```
+
+=== TIP Nadpis
+  Totéž jako TEORIE, jen zobrazeno jako tip (typicky k Visual Studiu).
+
+=== UKAZKA Nadpis
+  ```
+  kód ukázky
+  ```
+  > řádek | proměnná=hodnota; další=hodnota | výstup na konzoli v tomto kroku | vysvětlení
+  (každý řádek začínající ">" = jeden krok přehrávání; výstup může obsahovat \n)
+
+=== KVIZ Nadpis
+  ? Text otázky (může pokračovat dalšími řádky a ``` blokem kódu)
+  - špatná odpověď
+  + správná odpověď (právě jedna)
+  ! vysvětlení, které se ukáže po odpovědi
+
+=== CVICENI Nadpis
+  @soubor Cviceni/Cv03_Cykly.cs
+  @kontrola 3
+  Text zadání…
+
+Kontrola formátu:  spusť aplikaci s parametrem  overit-lekce

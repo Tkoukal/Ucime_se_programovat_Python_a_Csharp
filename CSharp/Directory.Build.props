@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    Nastavení společné pro všechny C# projekty v této složce.
+    Cíl: konzolová aplikace i okna se sestaví BEZ INTERNETU (firemní síť, proxy, zablokovaný NuGet).
+  -->
+  <PropertyGroup>
+    <!-- Nekontrolovat zranitelnosti balíčků na nuget.org (jinak se restore snaží připojit k internetu). -->
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>

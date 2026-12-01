@@ -1,0 +1,158 @@
+@nazev Funkce
+@popis Jak rozdělit program na menší kousky: def, parametry, return, výchozí hodnoty, *args, rozsah proměnných a rekurze.
+@uroven Základy
+
+=== TEORIE Proč funkce
+**Funkce** je pojmenovaný kus kódu, který můžeš zavolat znovu a znovu. Výhody:
+- nekopíruješ kód (chybu opravíš na jednom místě)
+- program se dá číst po kouscích ("co dělá" místo "jak to dělá")
+- funkce se dá samostatně **otestovat** (přesně to dělají kontroly cvičení)
+```
+def obsah_obdelniku(a: float, b: float) -> float:
+    """Vrátí obsah obdélníku se stranami a, b."""
+    return a * b
+
+vysledek = obsah_obdelniku(3, 4)     # 12
+```
+- `def` = definice, za ní jméno, parametry v závorce a dvojtečka
+- `return` vrátí hodnotu a **ukončí** funkci
+- Funkce bez `return` vrátí `None`
+- Text v `"""…"""` hned pod hlavičkou je **docstring** – popis, který VS ukáže v nápovědě
+
+=== UKAZKA Volání funkce krok za krokem
+```
+def dvojnasobek(x):         #> `def` funkci jen NADEFINUJE, ještě nic nespouští.
+    vysledek = x * 2        #> Jsme UVNITŘ funkce: `x` je parametr s hodnotou 5. Proměnné zvenku tu nevidíme.
+    return vysledek         #> `return` pošle 10 zpátky tam, odkud jsme funkci volali.
+
+a = 5
+b = dvojnasobek(a)          #> Volání: skočíme do funkce (ve VS klávesa F11 = Step Into).
+print(b)                    #> Zpátky venku, `b` = 10. Proměnná `vysledek` už neexistuje.
+```
+
+=== TEORIE Parametry
+# Výchozí hodnoty a pojmenované argumenty
+```
+def pozdrav(jmeno, pozdrav="Ahoj", vykricnik=True):
+    return f"{pozdrav}, {jmeno}{'!' if vykricnik else '.'}"
+
+pozdrav("Eva")                          # Ahoj, Eva!
+pozdrav("Eva", "Čau")                   # Čau, Eva!
+pozdrav("Eva", vykricnik=False)         # pojmenovaný argument – přeskočíme `pozdrav`
+```
+! Nikdy nedávej jako výchozí hodnotu **měnitelný** objekt (`def f(seznam=[])`). Vytvoří se jen jednou a sdílí se mezi všemi voláními! Správně: `seznam=None` a uvnitř `if seznam is None: seznam = []`. (Uvidíš to v lekci o debugování.)
+
+# Libovolný počet argumentů
+```
+def soucet(*cisla):          # cisla je tuple všech předaných argumentů
+    return sum(cisla)
+soucet(1, 2, 3)              # 6
+
+def vypis(**udaje):          # udaje je dict pojmenovaných argumentů
+    for klic, hodnota in udaje.items():
+        print(klic, "=", hodnota)
+vypis(jmeno="Eva", vek=30)
+```
+
+# Více návratových hodnot
+Funkce vrátí tuple a volající si ho rozbalí:
+```
+def min_max(cisla):
+    return min(cisla), max(cisla)
+nejmensi, nejvetsi = min_max([4, 1, 9])
+```
+
+=== TEORIE Rozsah platnosti (scope)
+- Proměnná vytvořená **uvnitř** funkce je **lokální** – zvenku neexistuje a po skončení funkce zmizí.
+- Funkce může **číst** globální proměnné, ale přiřazením vytvoří novou lokální. (`global` existuje, ale používat ho je skoro vždycky špatný nápad – předávej hodnoty parametry a vracej přes `return`.)
+- **Čistá funkce** = výsledek závisí jen na parametrech a nic kolem nemění. Takové funkce se nejlíp testují a ladí.
+
+=== TEORIE Rekurze
+Funkce může volat **sama sebe**. Musí mít **ukončovací podmínku**, jinak skončí `RecursionError`.
+```
+def faktorial(n):
+    if n <= 1:                   # ukončovací podmínka
+        return 1
+    return n * faktorial(n - 1)  # zmenšený problém
+```
+Rekurze se hodí na stromové struktury (složky na disku, XML). Na obyčejné počítání je cyklus jednodušší a rychlejší.
+
+=== UKAZKA Rekurze krok za krokem
+```
+def odpocet(n):
+    if n == 0:              #> Ukončovací podmínka: při 0 už se nevoláme.
+        print("Start!")
+        return
+    print(n)
+    odpocet(n - 1)          #> Funkce volá sama sebe s menším číslem. Každé volání má VLASTNÍ `n`.
+
+odpocet(3)
+```
+
+=== TIP Visual Studio: Call Stack a navigace
+- **F11** (Step Into) = vstoupit do volané funkce, **Shift+F11** (Step Out) = dokončit funkci a vrátit se, **F10** (Step Over) = provést volání najednou.
+- Okno **Call Stack** (Ctrl+Alt+C) ukazuje, kdo koho zavolal. U rekurze tam uvidíš `odpocet` několikrát pod sebou – dvojklikem se přepneš do libovolné úrovně a vidíš její proměnné.
+- `F12` = skok na definici funkce, `Shift+F12` = najít všechna použití.
+- Najeď na volání funkce → uvidíš její docstring. Piš docstringy, pomáhají i tobě!
+
+=== KVIZ Kvíz: funkce
+? Co vrátí funkce, která nemá `return`?
+- 0
+- ""
++ None
+- chybu
+! Funkce bez return (nebo s prázdným `return`) vrací None.
+
+? Co vypíše tento kód?
+```
+def f(x):
+    x = x + 1
+    return x
+
+a = 5
+f(a)
+print(a)
+```
++ 5
+- 6
+- None
+- chybu
+! `f(a)` vrátí 6, ale výsledek nikam neukládáme. A změna `x` uvnitř funkce `a` venku nezmění.
+
+? Proč je `def pridej(x, seznam=[])` nebezpečné?
+- seznam nesmí být parametr
++ výchozí seznam se vytvoří jen jednou a sdílí se mezi voláními
+- výchozí hodnoty musí být čísla
+- je to v pořádku
+! Výchozí hodnota se vyhodnotí jednou při definici funkce. Další volání přidávají do STEJNÉHO seznamu.
+
+? Co dostane funkce `def f(*args)` při volání `f(1, 2, 3)`?
+- tři parametry
+- seznam [1, 2, 3]
++ tuple (1, 2, 3)
+- slovník
+! `*args` sbalí všechny poziční argumenty do tuple.
+
+? Která klávesa ve VS při krokování VSTOUPÍ do volané funkce?
+- F10
++ F11
+- Shift+F11
+- F5
+! F11 = Step Into, F10 = Step Over (přeskočí dovnitř), Shift+F11 = Step Out.
+
+? Co se stane, když rekurzivní funkce nemá ukončovací podmínku?
+- vrátí None
+- poběží navždy bez chyby
++ skončí chybou RecursionError
+- Python ji zavolá jen jednou
+! Každé volání zabírá paměť na zásobníku. Python má limit (asi 1000 úrovní) a pak vyhodí RecursionError.
+
+=== CVICENI Funkce
+@soubor cviceni/cv05.py
+@kontrola 5
+Doplň funkce. Všimni si, jak se v Pythonu řeší věci, které v C# dělá `out`, `ref` nebo přetěžování: vracením tuple a výchozími parametry.
+- `fibonacci` napiš rekurzí a pak si v debuggeru pusť `fibonacci(5)` a sleduj Call Stack.
+
+=== CVICENI Mini-projekt: Převodník jednotek
+Program s menu, který převádí jednotky (km↔míle, °C↔°F, kg↔libry). **Každý převod = jedna funkce.** Hlavní smyčka jen volá funkce.
+Vzor: menu → 6) Projekty → 3.

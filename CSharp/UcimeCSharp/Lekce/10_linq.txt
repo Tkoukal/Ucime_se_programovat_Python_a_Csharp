@@ -1,0 +1,118 @@
+@nazev LINQ – dotazy nad kolekcemi
+@popis Lambda výrazy a LINQ: Where, Select, OrderBy, GroupBy, Sum, Any, First… a odložené vyhodnocení.
+@uroven Praxe
+
+=== TEORIE Lambda výraz
+Lambda je **krátká anonymní funkce**: `x => x * 2` ("x jde na x krát dva").
+```
+Func<int, int> dvakrat = x => x * 2;
+Func<int, bool> jeSude = x => x % 2 == 0;
+Console.WriteLine(dvakrat(5));    // 10
+```
+`Func<vstup, výstup>` je typ "funkce", `Action<vstup>` je funkce bez návratové hodnoty.
+
+=== TEORIE LINQ – SQL pro kolekce
+LINQ (Language Integrated Query) jsou metody, které fungují na **každé** kolekci (pole, List, výsledky z databáze, XML…). Potřebuje `using System.Linq;` (v nových projektech je automaticky).
+```
+var produkty = NactiProdukty();
+
+var levne = produkty
+    .Where(p => p.Cena < 50)              // filtr
+    .OrderBy(p => p.Nazev)                // řazení
+    .Select(p => p.Nazev.ToUpper())       // převod (projekce)
+    .ToList();                            // výsledek do Listu
+```
+# Nejpoužívanější metody
+| metoda                       | co dělá
+| `Where(p => …)`              | vyber prvky, pro které platí podmínka
+| `Select(p => …)`             | převeď každý prvek na něco jiného
+| `OrderBy` / `OrderByDescending` / `ThenBy` | řazení
+| `First()` / `FirstOrDefault()` | první prvek (Default = null/0, když nic není)
+| `Single()`                   | právě jeden prvek (jinak výjimka)
+| `Any(p => …)` / `All(p => …)` | existuje aspoň jeden? / platí pro všechny?
+| `Count()`, `Sum()`, `Average()`, `Min()`, `Max()` | agregace
+| `MaxBy(p => p.Cena)`         | prvek s největší hodnotou
+| `GroupBy(p => p.Kategorie)`  | seskupení
+| `Distinct()`                 | bez duplicit
+| `Skip(n)` / `Take(n)`        | stránkování
+| `ToList()`, `ToArray()`, `ToDictionary(k, v)` | materializace
+
+# Seskupení
+```
+foreach (var skupina in produkty.GroupBy(p => p.Kategorie))
+{
+    Console.WriteLine($"{skupina.Key}: {skupina.Count()} ks, celkem {skupina.Sum(p => p.Cena)} Kč");
+}
+```
+
+# Odložené vyhodnocení (deferred execution)
+`Where`, `Select`, `OrderBy` nic nespočítají hned – vytvoří jen "recept". Provede se až při procházení (`foreach`, `ToList()`, `Count()`…).
+! Když dotaz projdeš 2×, spočítá se 2×. Když se mezitím změní zdroj, výsledek bude jiný. Výsledek, který použiješ víckrát, si ulož přes `ToList()`.
+
+=== UKAZKA Řetězení LINQ krok za krokem
+```
+int[] cisla = { 5, 2, 8, 3, 6 };
+var vysledek = cisla
+    .Where(c => c > 2)
+    .OrderBy(c => c)
+    .Select(c => c * 10)
+    .ToList();
+Console.WriteLine(string.Join(", ", vysledek));
+```
+> 1 | cisla=[5, 2, 8, 3, 6] | | Vstupní pole.
+> 3 | po Where=[5, 8, 3, 6] | | `Where` nechá jen čísla větší než 2. Dvojka vypadla. (Ve skutečnosti se to spočítá až při ToList – tady to ukazujeme po krocích.)
+> 4 | po OrderBy=[3, 5, 6, 8] | | Seřazení vzestupně.
+> 5 | po Select=[30, 50, 60, 80] | | `Select` každé číslo převede: c * 10.
+> 6 | vysledek=[30, 50, 60, 80] | | `ToList()` celý řetěz **provede** a výsledek uloží do Listu.
+> 7 | vysledek=[30, 50, 60, 80] | 30, 50, 60, 80 | Výpis.
+
+=== TIP Visual Studio: LINQ v debuggeru
+- Na proměnné s LINQ dotazem v Locals uvidíš "Expanding the Results View will enumerate the IEnumerable" – rozbalením dotaz **provedeš**.
+- V okně **Immediate** si můžeš dotazy zkoušet za běhu: `produkty.Where(p => p.Cena > 100).Count()`.
+- Ctrl+. na cyklu foreach → někdy nabídne **Convert to LINQ** (a naopak "Convert to foreach" – užitečné, když potřebuješ dotaz krokovat).
+- Dlouhé řetězy piš **na víc řádků** (každá metoda na svůj řádek) – breakpoint pak jde dát i dovnitř lambdy (F9 na lambdě).
+
+=== KVIZ Kvíz: LINQ
+? Co vrátí `new[] { 1, 2, 3, 4 }.Where(x => x % 2 == 0).Sum()`?
+- 10
++ 6
+- 4
+- 2
+! Sudá čísla 2 a 4, součet 6.
+
+? Jaký je rozdíl mezi `First()` a `FirstOrDefault()`?
++ First vyhodí výjimku, když nic nenajde; FirstOrDefault vrátí výchozí hodnotu (null / 0)
+- žádný
+- FirstOrDefault vrací vždy první prvek celé kolekce
+- First je pomalejší
+! U prázdného výsledku: First → InvalidOperationException, FirstOrDefault → null (u tříd) nebo 0 (u int).
+
+? Kterou metodou převedeš seznam produktů na seznam jejich názvů?
+- Where
++ Select
+- GroupBy
+- OrderBy
+! Select = projekce: každý prvek převede na něco jiného.
+
+? Kdy se provede dotaz `var q = list.Where(x => x > 5);`?
+- hned na tomto řádku
++ až když se výsledek prochází (foreach, ToList, Count…)
+- nikdy
+- při kompilaci
+! Odložené vyhodnocení – q je jen "recept".
+
+? Zjisti, jestli je v seznamu aspoň jeden záporný prvek. Nejlepší způsob?
+- seznam.Where(x => x < 0).Count() > 0
++ seznam.Any(x => x < 0)
+- seznam.First(x => x < 0) != null
+- seznam.Min() < 0
+! Any skončí hned u prvního nalezeného prvku a je nejčitelnější.
+
+=== CVICENI LINQ
+@soubor Cviceni/Cv10_Linq.cs
+@kontrola 10
+Každou metodu napiš jako **jeden LINQ výraz**: filtrování, součet hodnoty skladu, nejdražší v kategorii, počty a průměry podle kategorií, stránkování.
+
+=== CVICENI Mini-projekt: Evidence výdajů (začni teď)
+Zatím bez souborů: vytvoř `List<Vydaj>` s pár ručně zadanými položkami a vypiš pomocí LINQ součty podle kategorie, nejdražší výdaj a průměr. V lekci 11 přidáš načítání z CSV.
+Vzor: menu → 6) Projekty → 6.

@@ -1,0 +1,169 @@
+@nazev Podmínky a rozhodování
+@popis if / elif / else, porovnávání, and / or / not a příkaz match.
+@uroven Základy
+
+=== TEORIE Podmínka if
+Program se často musí **rozhodnout**. Za `if` je podmínka a **dvojtečka**, tělo je **odsazené**:
+```
+vek = 17
+if vek >= 18:
+    print("Můžeš volit.")
+elif vek >= 15:
+    print("Už máš občanku, volit ještě ne.")
+else:
+    print("Na volby si ještě počkáš.")
+print("Tohle se vypíše vždycky.")   # už není odsazené → není součástí if
+```
+- `elif` = "jinak, pokud…" (zkratka z else if). Může jich být libovolně.
+- Provede se **jen první** větev, jejíž podmínka platí. Ostatní se přeskočí.
+
+# Porovnávání
+- `==` rovná se (pozor, `=` je přiřazení!), `!=` nerovná se
+- `<  >  <=  >=`
+- Python umí řetězit: `0 <= body <= 100` (v C# by to nešlo)
+- `in`: `if pismeno in "aeiou":`, `if jmeno in seznam:`
+
+# Logické operátory
+- `and` – obě podmínky musí platit
+- `or` – stačí jedna
+- `not` – obrátí pravdu
+```
+if vek >= 18 and ma_ridicak:
+    print("Můžeš řídit.")
+if den == "sobota" or den == "neděle":
+    print("Víkend!")
+```
+
+=== TEORIE Co je pravda (truthiness)
+V Pythonu se dá do `if` dát **cokoli**. Jako **nepravda** se berou: `False`, `None`, `0`, `0.0`, `""` (prázdný text), `[]`, `{}` (prázdné kolekce). Všechno ostatní je pravda.
+```
+jmeno = input("Jméno: ")
+if not jmeno:                  # prázdný text = nepravda
+    print("Nic jsi nenapsal.")
+```
+# Podmíněný výraz (ternární operátor)
+```
+stav = "dospělý" if vek >= 18 else "dítě"
+```
+To je zkrácené `if/else`, které **vrací hodnotu**. Hodí se na krátká rozhodnutí.
+
+=== UKAZKA Známka podle bodů
+```
+body = 78
+if body >= 90:                #> 78 >= 90? Ne → přeskočíme na další elif.
+    znamka = 1
+elif body >= 75:              #> 78 >= 75? ANO → provede se tahle větev.
+    znamka = 2                #> Do `znamka` uložíme 2.
+elif body >= 60:
+    znamka = 3
+else:
+    znamka = 5
+print(f"Známka: {znamka}")    #> Ostatní elif/else se už nekontrolovaly – vždy se provede jen jedna větev.
+```
+
+=== TEORIE match – výběr z více možností
+Od Pythonu 3.10 existuje `match` (obdoba `switch` v C#). Hodí se, když porovnáváš jednu hodnotu s mnoha možnostmi:
+```
+match prikaz:
+    case "start":
+        print("Startuji")
+    case "stop" | "konec":          # víc možností najednou
+        print("Končím")
+    case _:                         # podtržítko = cokoli jiného (default)
+        print("Neznámý příkaz")
+```
+`match` umí i mnohem víc – rozbalovat seznamy a objekty (`case [x, y]:`), ale to je pokročilá věc.
+
+=== UKAZKA match s více možnostmi
+```
+den = 6
+match den:                          #> Porovnáme hodnotu `den` postupně s jednotlivými `case`.
+    case 1 | 2 | 3 | 4 | 5:         #> 6 tu není → jdeme dál.
+        typ = "pracovní den"
+    case 6 | 7:                     #> 6 odpovídá → provede se tato větev.
+        typ = "víkend"
+    case _:
+        typ = "neplatný den"
+print(typ)
+```
+
+=== UKAZKA Logické operátory
+```
+vek = 22
+student = True
+sleva = vek < 26 and student            #> Obě strany platí → `sleva` je True.
+vstup = "zdarma" if vek < 6 else "platí"   #> Podmíněný výraz vrací hodnotu podle podmínky.
+print(sleva, vstup)
+print(not sleva)                        #> `not` převrátí True na False.
+print(0 <= vek <= 120)                  #> Řetězené porovnání: je věk mezi 0 a 120?
+```
+
+=== TIP Visual Studio: breakpoint s podmínkou
+Pravým tlačítkem na červenou tečku breakpointu → **Conditions…** → napiš třeba `body == 75`. Debugger se zastaví jen tehdy, když podmínka platí. Ideální, když chyba nastává jen pro některé hodnoty.
+
+=== KVIZ Kvíz: podmínky
+? Co vypíše tento kód?
+```
+x = 15
+if x > 10:
+    print("A")
+elif x > 5:
+    print("B")
+else:
+    print("C")
+```
++ A
+- B
+- A i B
+- C
+! Provede se jen PRVNÍ větev, jejíž podmínka platí. 15 > 10, takže "A" – na elif už nedojde.
+
+? Jaký je rozdíl mezi `=` a `==`?
+- žádný
++ `=` přiřazuje hodnotu, `==` porovnává
+- `==` přiřazuje, `=` porovnává
+- `==` se používá jen u textu
+! `x = 5` uloží 5 do x. `x == 5` se ptá "je x rovno 5?" a vrátí True/False.
+
+? Která hodnota se v `if` chová jako NEPRAVDA?
+- "0"
+- " "
++ []
+- [0]
+! Prázdný seznam je nepravda. Text "0" i text s mezerou nejsou prázdné, seznam [0] má jeden prvek – to vše je pravda.
+
+? Co je špatně?
+```
+if vek >= 18
+    print("dospělý")
+```
+- chybí závorky kolem podmínky
++ chybí dvojtečka za podmínkou
+- print musí být na stejném řádku
+- nic
+! Za `if`, `elif`, `else`, `for`, `while`, `def`, `class` vždycky patří dvojtečka.
+
+? Co udělá `case _:` v příkazu match?
+- zachytí jen znak podtržítka
++ zachytí všechny ostatní hodnoty (jako default)
+- ukončí program
+- je to chyba
+! `_` znamená "cokoli". Dává se jako poslední možnost.
+
+? Kdy platí `a or b`?
+- jen když platí obě
++ když platí aspoň jedna
+- když neplatí žádná
+- když platí právě jedna
+! `or` = nebo. `and` = a zároveň.
+
+=== CVICENI Podmínky
+@soubor cviceni/cv02.py
+@kontrola 2
+Doplň funkce v souboru. Hlídej si **hranice**: dostane-li student přesně 75 bodů, je to 2, nebo 3? Testy to zkoušejí!
+- `max3` řeš bez funkce `max()` – jde o procvičení if.
+- `den_v_tydnu` zkus napsat přes `match`.
+
+=== CVICENI Mini-projekt: Hádání čísla
+Vytvoř program, který si "myslí" číslo 1–100 (`import random`, `random.randint(1, 100)`) a hráč hádá. Program odpovídá "víc" / "míň". Cyklus se naučíš v příští lekci – zatím stačí 3 pokusy pod sebou.
+Vzor: menu → 6) Projekty → 2.

@@ -1,0 +1,128 @@
+@nazev Práce s textem
+@popis string a jeho metody, interpolace a formátování čísel, StringBuilder, porovnávání bez ohledu na velikost písmen.
+@uroven Základy
+
+=== TEORIE String je neměnný
+`string` je posloupnost znaků. Je **neměnný (immutable)** – každá "změna" vytvoří NOVÝ řetězec:
+```
+string s = "ahoj";
+s.ToUpper();             // nic se nestane! výsledek zahodíš
+s = s.ToUpper();         // takhle ano: s = "AHOJ"
+```
+# Nejpoužívanější metody
+| metoda                        | příklad → výsledek
+| `Length`                      | "ahoj".Length → 4
+| `ToUpper()` / `ToLower()`     | "Ahoj".ToLower() → "ahoj"
+| `Trim()`                      | "  a  ".Trim() → "a"
+| `Contains(x)`                 | "kočka".Contains("oč") → true
+| `StartsWith` / `EndsWith`     | "foto.jpg".EndsWith(".jpg") → true
+| `IndexOf(x)`                  | "ahoj".IndexOf('h') → 1 (nebo -1)
+| `Substring(od, delka)`        | "Programování".Substring(0, 7) → "Program"
+| `Replace(a, b)`               | "a-b".Replace("-", "+") → "a+b"
+| `Split(oddelovac)`            | "a;b;c".Split(';') → ["a","b","c"]
+| `string.Join(sep, kolekce)`   | string.Join(", ", pole)
+| `string.IsNullOrWhiteSpace`   | prázdný nebo jen mezery?
+Řetězec je i kolekce znaků: `s[0]`, `foreach (char c in s)`.
+
+# Porovnávání
+```
+if (a == b) ...                                                  // přesně
+if (a.Equals(b, StringComparison.OrdinalIgnoreCase)) ...        // bez ohledu na velikost
+if (vstup.Trim().ToLower() == "ano") ...                         // běžný trik
+```
+
+=== TEORIE Formátování a StringBuilder
+```
+double cena = 1234.5;
+Console.WriteLine($"Cena: {cena:N2} Kč");       // 1 234,50 Kč (podle jazyka Windows)
+Console.WriteLine($"Podíl: {0.256:P1}");         // 25,6 %
+Console.WriteLine($"Datum: {DateTime.Now:d. M. yyyy HH:mm}");
+Console.WriteLine($"|{"vlevo",-10}|{"vpravo",10}|");
+Console.WriteLine($"{42:D5}");                   // 00042
+```
+- `{x,10}` = zarovnat doprava na 10 znaků, `{x,-10}` = doleva.
+- Verbatim řetězec `@"C:\Users\Tomas"` – zpětná lomítka se neberou jako escape.
+- Speciální znaky: `\n` nový řádek, `\t` tabulátor, `\"` uvozovka, `\\` lomítko.
+
+# StringBuilder – když text skládáš v cyklu
+Protože string je neměnný, `s += "x"` v cyklu 10 000× vytvoří 10 000 řetězců. `StringBuilder` je pro to stavěný:
+```
+var sb = new StringBuilder();
+for (int i = 0; i < 1000; i++)
+    sb.Append(i).Append(',');
+string vysledek = sb.ToString();
+```
+
+=== UKAZKA Rozdělení a zpracování řádku
+```
+string radek = " Jan;Novák;35 ";
+string[] casti = radek.Trim().Split(';');
+string jmeno = casti[0];
+int vek = int.Parse(casti[2]);
+string inicialy = $"{jmeno[0]}. {casti[1][0]}.";
+Console.WriteLine($"{inicialy} ({vek})");
+```
+> 1 | radek=" Jan;Novák;35 " | | Typický řádek z CSV souboru – i s mezerami navíc.
+> 2 | casti=["Jan", "Novák", "35"] | | Nejdřív `Trim()` odstraní mezery na krajích, pak `Split(';')` rozdělí podle středníku. Výsledek je **pole** řetězců.
+> 3 | casti=["Jan", "Novák", "35"]; jmeno="Jan" | | První prvek pole.
+> 4 | jmeno="Jan"; vek=35 | | `casti[2]` je text "35" → převod na číslo.
+> 5 | jmeno="Jan"; vek=35; inicialy="J. N." | | `jmeno[0]` je první znak (char 'J'). `casti[1][0]` = první znak druhé části.
+> 6 | inicialy="J. N."; vek=35 | J. N. (35) | Výpis.
+
+=== TIP Visual Studio: hledání a úpravy textu
+- **Ctrl+F** hledat v souboru, **Ctrl+Shift+F** hledat v celé solution, **Ctrl+H** nahradit.
+- V hledání zapni `.*` = regulární výrazy. Např. `Cv\d+` najde Cv01, Cv02…
+- **Alt + tažení myší** = obdélníkový výběr – můžeš psát do víc řádků najednou.
+- **Ctrl+D** = duplikovat řádek, **Alt+↑/↓** = posunout řádek.
+- V debuggeru u dlouhého stringu klikni na lupu → **Text Visualizer** (nebo JSON/XML/HTML Visualizer).
+
+=== KVIZ Kvíz: řetězce
+? Co je v proměnné `s` po provedení?
+```
+string s = "ahoj";
+s.ToUpper();
+```
++ "ahoj"
+- "AHOJ"
+- "Ahoj"
+- null
+! String je neměnný – `ToUpper()` vrací NOVÝ řetězec, který tu nikdo neuložil.
+
+? Co vrátí `"Programování".Substring(3, 4)`?
+- "Prog"
++ "gram"
+- "gramo"
+- "ogra"
+! Od indexu 3 ("g") vezme 4 znaky: g, r, a, m.
+
+? Jak nejlépe složíš text z 10 000 kousků v cyklu?
+- s += kousek
++ StringBuilder.Append
+- string.Concat v každém průchodu
+- Console.Write
+! StringBuilder nemusí při každém přidání kopírovat celý dosavadní text.
+
+? Co vrátí `"a,b,,c".Split(',').Length`?
+- 3
++ 4
+- 5
+- 2
+! Mezi dvěma čárkami je prázdný řetězec – i ten je prvek. `StringSplitOptions.RemoveEmptyEntries` ho vynechá.
+
+? Najdi chybu (má najít "Ano" i "ano"):
+```
+if (odpoved == "ano") { ... }
+```
+- == nelze použít na string
++ porovnání rozlišuje velikost písmen – chybí ToLower() nebo IgnoreCase
+- chybí středník
+- je to v pořádku
+! `"Ano" == "ano"` je false. Použij `odpoved.Equals("ano", StringComparison.OrdinalIgnoreCase)`.
+
+=== CVICENI Řetězce
+@soubor Cviceni/Cv06_Retezce.cs
+@kontrola 6
+Samohlásky, palindrom, iniciály, obrácená slova, cenzura, název souboru, zarovnání tabulky a StringBuilder.
+
+=== CVICENI Mini-projekt: Šibenice
+Dokonči šibenici z lekce 4: zobrazení slova `p _ o g _ a m`, životy, už zkoušená písmena, výhra/prohra. Vzor: menu → 6) Projekty → 4.

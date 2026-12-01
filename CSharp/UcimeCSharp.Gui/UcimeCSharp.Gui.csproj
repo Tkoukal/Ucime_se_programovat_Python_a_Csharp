@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Okenní (WinForms) část kurzu. Ve Visual Studiu:
+    pravým tlačítkem na projekt → Set as Startup Project → F5.
+    Formuláře otevřeš v návrháři dvojklikem (nebo Shift+F7), kód za formulářem klávesou F7.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Verze .NET = nejnovější, kterou umí TVOJE nainstalované SDK (8.0, 9.0, 10.0…).
+         Díky tomu se nic nestahuje z internetu: referenční knihovny jsou přímo v SDK. -->
+    <TargetFramework>net$(NETCoreAppMaximumVersion)-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>UcimeCSharp.Gui</RootNamespace>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <NoWarn>$(NoWarn);CS8618;CS8622;WFO1000</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\UcimeCSharp\Data\*.*" Link="Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
