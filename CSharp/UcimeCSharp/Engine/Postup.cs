@@ -14,6 +14,7 @@ public sealed class Postup
     public Dictionary<string, StavOtazky> Otazky { get; set; } = new();
     public Dictionary<int, StavCviceni> Cviceni { get; set; } = new();
     public List<DateTime> DnyUceni { get; set; } = new();
+    public List<TestovyRezim.Vysledek> VysledkyTestu { get; set; } = new();
 
     public static string Cesta
     {

@@ -1,0 +1,603 @@
+@nazev Škola: Zápočet – tahák a otázky
+@popis Objekt, třída, dědění, rozhraní, cykly, metody, ref, struktury, konvence pojmenování. Otázky ve stylu starých zápočtových variant.
+@uroven Škola
+
+=== TEORIE Jak vypadá zápočet
+Zápočet bývá **test s výběrem jedné odpovědi** (asi 8–10 otázek). Opakují se hlavně tyhle typy:
+- **Teorie OOP** – co platí / neplatí o objektu, třídě, dědění, rozhraní, poli.
+- **Kolikrát proběhne cyklus** – `while`, `do-while`, `for`. Vždy si to **projdi na papíře** krok za krokem!
+- **Najdi chybu v metodě** – proměnná mimo svůj blok, `void` metoda s `return hodnota`…
+- **Co vypíše program** – typicky metoda `DruhaMocnina` s `ref` a bez `ref`.
+- **Struktury a polymorfismus.**
+
+! Pozor na otázky typu „které tvrzení NENÍ platné". Hledáš tu jedinou **špatnou** větu.
+
+=== TEORIE Objekt a třída
+# Objekt má 3 složky
+- **Stav** – data objektu (hodnoty jeho atributů). Popisuje **datovou složku** objektu.
+- **Chování** – metody, tedy co objekt umí.
+- **Identita** – to, čím se objekt **odlišuje od všech ostatních** objektů (i když mají stejná data). V C# je to v podstatě adresa v paměti.
+Ke stavu objektu se zvenku dostaneme přes jeho **protokol** = veřejné metody a vlastnosti.
+
+! Neplatí: „Objekt obsahuje pouze data." Objekt má data **i** chování (a identitu).
+
+# Třída
+- **Třída = šablona** pro tvorbu objektů. Definuje, jak budou instance vypadat po stránce **dat i chování**.
+- **Instance** = konkrétní objekt vytvořený podle třídy: `var pes = new Pes();`
+- V čistě objektových jazycích je i samotná třída objektem.
+! Neplatí: „Třída definuje pouze datovou složku svých instancí, metody definuje rozhraní."
+
+# Konstruktor
+- Má **stejné jméno jako třída** a **nemá návratový typ** (ani `void`).
+- Nastavuje výchozí stav objektu. Konstruktorů může být víc (**přetížení**), liší se parametry.
+```
+public class Pes
+{
+    public string Jmeno { get; }                  // vlastnost jen ke čtení
+    public Pes(string jmeno) { Jmeno = jmeno; }   // konstruktor
+}
+```
+
+=== TEORIE Tři pilíře OOP
+# Zapouzdření
+Vnitřek objektu je **skrytý** (`private`), zvenku se pracuje jen přes metody a vlastnosti. Díky tomu nepoznáme, jestli je hodnota v objektu přímo uložená, nebo se pokaždé spočítá.
+
+# Dědění
+- Nová třída (**potomek / podtřída / odvozená třída**) vznikne z existující (**předek / nadtřída / bázová třída**): `class Pes : Zvire`.
+- Potomek **dědí stav i chování** a může přidat něco navíc.
+- **Nedědí se konstruktory** (a destruktory).
+- Potomek může **překrýt** (`override`) metodu, kterou předek označil `virtual` nebo `abstract`.
+- V C# lze dědit **jen z jedné třídy**, ale implementovat **libovolně mnoho rozhraní**.
+- **Liskovové princip (LSP):** potomek musí jít použít všude tam, kde se čeká předek, a nic se nerozbije.
+
+# Polymorfismus
+Můžeme **více objektům poslat stejnou zprávu (zavolat stejnou metodu) a každý zareaguje po svém**.
+```
+List<Zvire> zvirata = new() { new Pes(), new Kocka() };
+foreach (var z in zvirata) z.Zvuk();   // Haf! / Mňau!
+```
+Druhy: **přetěžování** (overloading), **překrývání** (overriding) a **parametrický polymorfismus = generika** (`List<T>`).
+
+=== TEORIE Rozhraní, abstraktní a statická třída
+# Rozhraní (interface)
+- Je to **množina definic metod a vlastností** – jen „co" se musí umět, ne „jak".
+- Název začíná **I**: `IPorovnatelny`, `IDisposable`. Má-li jedinou schopnost, často končí **-able**: `IComparable`.
+- Třída, která rozhraní implementuje, **musí implementovat vše**, co rozhraní definuje.
+- Rozhraní může **dědit z jiných rozhraní, ale ne z třídy**.
+
+# Abstraktní třída
+- Něco **mezi rozhraním a klasickou třídou**: definuje stav i chování, část může mít implementovanou, část `abstract` (bez těla).
+- **Nelze vytvořit její instanci** (`new` nejde), slouží jako předek.
+
+# Statická třída
+- **Nelze vytvořit instanci, nelze z ní dědit**, všechny členy musí být `static`. Příklad: `Math`, `Console`.
+
+=== TEORIE Proměnné, pole, struktury
+# Pojmenování (konvence C#)
+| co | styl | příklad
+| třída, metoda, vlastnost | **PascalCase** | `MojeXmlTrida`, `SpoctiCenu()`
+| lokální proměnná, parametr | **camelCase** | `pocetPolozek`
+| privátní pole | `_camelCase` | `_zustatek`
+| rozhraní | **I** + PascalCase | `IMojeRozhrani`
+
+# Platnost proměnné (scope)
+Proměnná žije jen v **bloku `{ }`**, kde byla deklarovaná. Proměnná z bloku `if` mimo něj **neexistuje**.
+
+# Pole
+**Množina proměnných stejného typu o pevně daném počtu prvků.** Délka se zadá při vytvoření a pak **nejde měnit**.
+```
+int[] cisla = new int[20];          // 20 prvků, indexy 0–19
+string[] texty = new string[delka]; // délka může být i v proměnné
+```
+
+# Struktura (struct)
+- **Hodnotový typ** – předává se a přiřazuje **hodnotou** (vytvoří se kopie).
+- Odlehčená podoba třídy: obsahuje **data i chování**.
+! Ze struktury **nelze dědit** (třída ano). Struktura ale může implementovat rozhraní.
+
+=== TEORIE Cykly – jak spočítat průchody
+| cyklus | kdy testuje podmínku | minimum průchodů
+| `while (podm) { }` | **před** tělem | 0×
+| `do { } while (podm);` | **po** těle | **1×** – vždy aspoň jednou!
+| `for (init; podm; krok) { }` | před tělem | 0×
+| `foreach (var x in kolekce)` | pro každý prvek | počet prvků
+`break` = okamžitě ukončí cyklus, `continue` = přeskočí na další průchod.
+
+# Postup: vypiš si hodnoty i
+```
+int i = 0;
+while (i < 10) { i += 3; }
+```
+Průchody: i = 0 → 3, 3 → 6, 6 → 9, 9 → 12. Pak `12 < 10` neplatí. **4×**.
+```
+int i = 9;
+do { i++; } while (i <= 10);
+```
+1. průchod: i = 10, test `10 <= 10` platí. 2. průchod: i = 11, test neplatí. **2×**.
+
+=== TEORIE Metody: void, return a ref
+- `void` = metoda **nic nevrací**. `return hodnota;` v ní je **chyba** (smí jen samotné `return;`).
+- Metoda s typem (`int`, `string`…) **musí** na každé cestě vrátit hodnotu.
+- Parametry se v C# předávají **hodnotou** = metoda dostane **kopii**. Změna uvnitř se venku neprojeví.
+- S `ref` se předává **odkazem** = metoda mění **původní proměnnou**. `ref` se píše u definice i u volání.
+```
+static void DruhaMocnina(int x)     { x *= x; }   // mění jen kopii
+static void DruhaMocninaRef(ref int x) { x *= x; } // mění originál
+
+int a = 6;
+DruhaMocnina(a);        Console.WriteLine(a);   // 6
+DruhaMocninaRef(ref a); Console.WriteLine(a);   // 36
+```
+
+=== UKAZKA Kolikrát proběhne cyklus do-while
+```
+int i = 9;
+int pocet = 0;
+do
+{
+    i++;
+    pocet++;
+} while (i <= 10);
+Console.WriteLine(pocet);
+```
+> 1 | i=9 | | Začínáme s i = 9.
+> 2 | i=9; pocet=0 | | Počítadlo průchodů.
+> 5 | i=10; pocet=0 | | 1. průchod: do-while nejdřív provede tělo, podmínku ještě netestoval.
+> 6 | i=10; pocet=1 | | Napočítán 1. průchod.
+> 7 | i=10; pocet=1 | | Test 10 <= 10 je true, jdeme znovu.
+> 5 | i=11; pocet=1 | | 2. průchod.
+> 6 | i=11; pocet=2 | | Napočítán 2. průchod.
+> 7 | i=11; pocet=2 | | Test 11 <= 10 je false, cyklus končí.
+> 8 | i=11; pocet=2 | 2 | Výsledek: tělo proběhlo 2×. Kdyby byla podmínka i < 10, proběhlo by jen 1× (do-while vždy aspoň jednou).
+
+=== UKAZKA Předání hodnotou vs. odkazem (ref)
+```
+static void DruhaMocnina(int x) { x *= x; }
+static void DruhaMocninaRef(ref int x) { x *= x; }
+
+int a = 6;
+DruhaMocnina(a);
+Console.WriteLine(a);
+DruhaMocninaRef(ref a);
+Console.WriteLine(a);
+```
+> 4 | a=6 | | V Main je proměnná a = 6.
+> 1 | x=6 (kopie); a=6 | | Bez ref dostane metoda KOPII hodnoty.
+> 1 | x=36 (kopie); a=6 | | Mění se jen kopie x, původní a zůstává 6.
+> 6 | a=6 | 6 | Vypíše se 6.
+> 2 | x → a; a=6 | | S ref je x jen jiné jméno pro a (odkaz na stejnou proměnnou).
+> 2 | x → a; a=36 | | x *= x změní přímo a.
+> 8 | a=36 | 6\n36 | Vypíše se 36.
+
+=== KVIZ Objekt a třída
+? Které tvrzení o objektu NENÍ platné?
+- Objekt má identitu.
+- Stav popisuje konkrétní datovou složku objektu.
+- Díky zapouzdření nepoznáme, zda je hodnota v objektu přímo uložena, nebo získána jiným způsobem.
++ Objekt obsahuje pouze data.
+! Objekt má stav (data), chování (metody) a identitu. „Pouze data" je špatně.
+
+? Stav objektu:
+- umožňuje odlišit jeden objekt od druhého
++ popisuje datovou složku objektu
+- umožňuje polymorfismus
+- představuje chování objektu
+! Stav = aktuální hodnoty dat objektu. Odlišení od ostatních zajišťuje identita, chování zajišťují metody.
+
+? Které tvrzení je správné?
++ Každý objekt má identitu, která ho odlišuje od ostatních objektů.
+- Dva objekty se stejnými daty jsou vždy jeden a tentýž objekt.
+- Identitu mají jen objekty statických tříd.
+- Identita objektu je totéž co jeho stav.
+! Dva psi se stejným jménem jsou pořád dva různé objekty, liší se identitou (v C# je to v podstatě jejich místo v paměti).
+
+? Z jakých tří složek se skládá objekt?
++ stav, chování, identita
+- třída, instance, metoda
+- data, rozhraní, konstruktor
+- atribut, proměnná, pole
+! Stav = data, chování = metody, identita = jednoznačnost objektu.
+
+? Které z následujících tvrzení o třídách NENÍ pravdivé?
+- Třída definuje, jak budou vypadat její instance po stránce datové a jaké bude jejich chování.
+- V čistě objektových jazycích je třída taktéž objektem.
++ Třída definuje pouze datovou složku svých instancí, metody definuje rozhraní (interface).
+- Abstraktní třída definuje obecnou podobu třídy (stav a chování) bez konkrétní implementace.
+! Třída definuje data I metody. Rozhraní je jen volitelná „smlouva", metody třídy nedefinuje za ni.
+
+? Co je instance?
+- Šablona, podle které se vytvářejí objekty.
++ Konkrétní objekt vytvořený podle třídy (např. pomocí `new`).
+- Metoda, která vytváří objekty.
+- Proměnná typu `int`.
+! Třída = šablona (výkres), instance = konkrétní objekt (dům postavený podle výkresu).
+
+? Které tvrzení o konstruktoru platí?
+- Konstruktor má návratový typ `void`.
++ Konstruktor má stejné jméno jako třída a nemá návratový typ.
+- Konstruktor se dědí do potomků.
+- Třída může mít jen jeden konstruktor.
+! Konstruktor nemá žádný návratový typ, ani void. Lze ho přetížit (více konstruktorů s různými parametry) a nedědí se.
+
+? Čím se ke stavu objektu správně dostaneme zvenku (zapouzdření)?
+- Přímým přístupem k jeho privátním proměnným.
++ Přes jeho veřejné metody a vlastnosti (protokol objektu).
+- Přes jeho identitu.
+- Nijak, stav objektu nelze zjistit.
+! Zapouzdření skrývá vnitřek objektu. Okolí komunikuje jen přes veřejné rozhraní (metody, vlastnosti `get/set`).
+
+=== KVIZ Dědění, polymorfismus, rozhraní
+? Při dědění nová třída na základě jiné třídy dědí:
+- jen stav
+- jen chování
++ stav i chování
+- jen konstruktory
+! Potomek obsahuje vše co předek (data i metody) a něco navíc.
+
+? Co se při dědění v C# NEDĚDÍ?
+- veřejné metody
+- vlastnosti
++ konstruktory
+- chráněné (protected) proměnné
+! Konstruktory (a destruktory) se nedědí. Potomek si konstruktor napíše sám a předkův zavolá přes `: base(...)`.
+
+? Jak se nazývají třídy, které vystupují v dědění?
++ předek (nadtřída) a potomek (podtřída)
+- rozhraní a implementace
+- statická a instanční třída
+- objekt a instance
+! Předek = nadtřída = bázová třída. Potomek = podtřída = odvozená třída.
+
+? Polymorfismus umožňuje:
+- zaslat jednomu objektu různé zprávy a on na ně reaguje stejně
++ zaslat více objektům stejnou zprávu a ty reagují různě
+- zaslat více objektům různou zprávu a ty reagují stejně
+! Např. `zvire.Zvuk()` zavoláme na psa i kočku a každý odpoví jinak.
+
+? Co je parametrický polymorfismus v C#?
+- přetěžování metod
+- překrývání metod pomocí override
++ generika (např. `List<T>`)
+- dědění z více tříd
+! Jedna definice funguje pro různé datové typy, typ se dosadí jako parametr `T`.
+
+? Co je rozhraní (interface)?
++ Množina definic metod a vlastností, kterou musí implementující třída naplnit.
+- Třída, ze které nelze vytvořit instanci, ale obsahuje implementaci.
+- Grafické uživatelské prostředí programu.
+- Speciální druh pole.
+! Rozhraní říká, CO třída musí umět, ne JAK. (V otázce „pojmem interface rozumíme" se myslí právě tohle.)
+
+? Které tvrzení o rozhraní platí?
+- Rozhraní může dědit z třídy.
++ Rozhraní může dědit z jiných rozhraní, ale ne z třídy.
+- Třída smí implementovat jen část metod z rozhraní.
+- Třída může implementovat nejvýše jedno rozhraní.
+! Třída musí implementovat VŠE z rozhraní a rozhraní může implementovat i několik naráz.
+
+? Které jméno odpovídá konvenci pro rozhraní?
+- `MojeRozhrani`
++ `IMojeRozhrani`
+- `mojeRozhrani`
+- `Moje_Rozhrani`
+! Rozhraní začínají velkým I a pokračují PascalCase. Pokud popisují jedinou schopnost, často končí na -able (`IComparable`).
+
+? Abstraktní třída:
+- se dá vytvořit pomocí `new`
++ nejde z ní vytvořit instance, ale může obsahovat implementaci i abstraktní členy
+- nesmí mít žádné proměnné
+- je totéž co statická třída
+! Je to něco mezi rozhraním a běžnou třídou. Slouží jako společný předek.
+
+? Statická třída:
+- může mít potomky
++ nejde z ní vytvořit instance ani z ní dědit a všechny její členy jsou statické
+- musí mít veřejný konstruktor
+- může obsahovat instanční metody
+! Typický příklad: `Math`, `Console`. Volá se přímo přes název třídy: `Math.Max(1, 2)`.
+
+? Co znamená Liskovové princip zastoupení (LSP)?
++ Potomka musí jít použít všude tam, kde se očekává předek, a program se nerozbije.
+- Každá třída smí mít jen jednoho potomka.
+- Rozhraní nesmí mít více než jednu metodu.
+- Předek musí znát všechny své potomky.
+! Když `Ctverec` dědí z `Obdelnik` a změna šířky mu nečekaně změní i výšku, LSP je porušen.
+
+? Jaký je rozdíl mezi přetížením (overload) a překrytím (override)?
++ Přetížení = více metod stejného jména s různými parametry. Překrytí = potomek přepíše virtuální metodu předka.
+- Přetížení = potomek přepíše metodu předka. Překrytí = více metod se stejným jménem.
+- Obojí znamená totéž.
+- Přetížení funguje jen u konstruktorů.
+! `Secti(int,int)` a `Secti(double,double)` = přetížení. `public override string ToString()` = překrytí.
+
+=== KVIZ Cykly
+? Kolikrát se provede tělo cyklu while?
+```
+int i = 0;
+while (i < 10)
+{
+    i++;
+}
+```
++ 10×
+- 11×
+- 9×
+- nekonečněkrát
+! i = 0, 1, …, 9 → 10 průchodů. Když i = 10, podmínka `10 < 10` neplatí.
+
+? Kolikrát proběhne tělo cyklu while?
+```
+int i = 0;
+while (i < 10)
+{
+    i += 3;
+}
+```
+- 3×
++ 4×
+- 5×
+- 6×
+! i před průchodem: 0, 3, 6, 9. Po čtvrtém průchodu je i = 12 a `12 < 10` neplatí.
+
+? Kolikrát proběhne tělo cyklu do-while?
+```
+int i = 9;
+do
+{
+    i++;
+} while (i <= 10);
+```
+- 1×
++ 2×
+- 3×
+- 4×
+! 1. průchod: i = 10, test `10 <= 10` platí. 2. průchod: i = 11, test neplatí. Celkem 2×.
+
+? Kolikrát proběhne tělo cyklu do-while?
+```
+int i = 9;
+do
+{
+    i++;
+} while (i < 10);
+```
++ 1×
+- 0×
+- 2×
+- 10×
+! Po prvním průchodu je i = 10 a `10 < 10` neplatí. Ale do-while proběhne vždy aspoň jednou, takže 1×.
+
+? Kolikrát proběhne tělo cyklu do-while?
+```
+int i = 100;
+do
+{
+    i++;
+} while (i < 10);
+```
+- 0×
++ 1×
+- 90×
+- nekonečněkrát
+! Podmínka neplatí už od začátku, ale do-while ji testuje AŽ po těle, proto proběhne 1×.
+
+? Kolikrát proběhne tělo cyklu for?
+```
+for (int i = 0; i <= 5; i++)
+{
+    Console.Write(i);
+}
+```
+- 5×
++ 6×
+- 4×
+- 7×
+! i = 0, 1, 2, 3, 4, 5 → 6 průchodů (pozor na `<=`).
+
+? Kolikrát proběhne tělo cyklu for?
+```
+for (int i = 10; i > 0; i -= 2)
+{
+    Console.Write(i);
+}
+```
+- 4×
++ 5×
+- 6×
+- 10×
+! i = 10, 8, 6, 4, 2 → 5 průchodů. Pak i = 0 a `0 > 0` neplatí.
+
+? Co vypíše tento kód?
+```
+for (int i = 1; i <= 5; i++)
+{
+    if (i == 3) continue;
+    if (i == 5) break;
+    Console.Write(i);
+}
+```
+- 12345
+- 1245
++ 124
+- 12
+! Při i = 3 continue přeskočí výpis, při i = 5 break cyklus ukončí dřív, než se vypíše.
+
+? Čím se liší `while` a `do-while`?
++ `do-while` testuje podmínku až po těle, takže proběhne vždy aspoň jednou.
+- `while` proběhne vždy aspoň jednou.
+- `do-while` nemůže obsahovat `break`.
+- Žádný rozdíl, je to jen jiný zápis.
+! `while` = podmínka na začátku (může proběhnout 0×). `do-while` = podmínka na konci (min. 1×).
+
+=== KVIZ Metody, proměnné, ref
+? Tato metoda obsahuje chybu. Jakou?
+```
+public int Metoda(int vstup)
+{
+    int x = 5;
+    if (vstup == 6)
+    {
+        int y = 6;
+        y += x;
+    }
+    return y;
+}
+```
+- Do proměnné „y" nelze přičíst hodnotu „x", protože je definována na jiné úrovni.
+- Proměnná „y" je jiného druhu než „x".
++ Proměnná „y" je definována pouze v rámci bloku „if", mimo něj neexistuje, a proto ji nelze použít jako návratovou hodnotu.
+- Metoda nemá vracet žádné hodnoty.
+! Platnost proměnné končí zavírací závorkou bloku, kde vznikla. Oprava: deklarovat `int y = 0;` před `if`.
+
+? Tato metoda obsahuje chybu. Jakou?
+```
+public void Metoda(int vstup)
+{
+    int x = vstup * 2;
+    return x;
+}
+```
+- Proměnnou x nelze vynásobit.
++ Metoda je `void`, takže nesmí vracet hodnotu (`return x;`).
+- Chybí středník za `{`.
+- Parametr musí být `ref`.
+! Buď změň typ na `public int Metoda`, nebo smaž `return x;`. Ve void metodě je povolené jen samotné `return;`.
+
+? Co vypíše `Console.WriteLine(x)`?
+```
+public static void DruhaMocnina(int x)
+{
+    x *= x;
+}
+
+public static void Main()
+{
+    int x = 6;
+    DruhaMocnina(x);
+    Console.WriteLine(x);
+}
+```
++ 6
+- 36
+- Žádnou, protože metoda DruhaMocnina nevrací žádnou hodnotu.
+- 12
+! Parametr se předává hodnotou: metoda dostane KOPII a změní jen ji. Proměnná x v Main zůstane 6.
+
+? Co vypíše `Console.WriteLine(x)`?
+```
+public static void DruhaMocnina(ref int x)
+{
+    x *= x;
+}
+
+public static void Main()
+{
+    int x = 6;
+    DruhaMocnina(ref x);
+    Console.WriteLine(x);
+}
+```
+- 6
++ 36
+- Žádnou, protože metoda nic nevrací.
+- 12
+! S `ref` se předává odkaz na původní proměnnou, takže `x *= x` změní přímo x v Main na 36.
+
+? Jak správně zavoláš metodu `static void Zdvojnasob(ref int cislo)`?
+- `Zdvojnasob(a);`
++ `Zdvojnasob(ref a);`
+- `Zdvojnasob(&a);`
+- `ref Zdvojnasob(a);`
+! Klíčové slovo `ref` se píše u definice parametru i u volání.
+
+? Jak správně pojmenovat třídu podle konvencí C#?
++ `MojeXmlTrida`
+- `mojeXmlTrida`
+- `moje_xml_trida`
+- `MOJEXMLTRIDA`
+! Třídy, metody a vlastnosti = PascalCase (každé slovo velkým písmenem, i zkratky jako Xml).
+
+? Jak se podle konvencí pojmenovávají lokální proměnné?
+- PascalCase: `PocetPolozek`
++ camelCase: `pocetPolozek`
+- velkými písmeny: `POCET_POLOZEK`
+- s předponou I: `IPocetPolozek`
+! Lokální proměnné a parametry = camelCase (první písmeno malé).
+
+? Co vypíše tento kód?
+```
+int a = 7 / 2;
+double b = 7 / 2.0;
+Console.WriteLine($"{a} {b}");
+```
+- 3.5 3.5
++ 3 3.5
+- 3 3
+- 4 3.5
+! Dělení dvou int je celočíselné (zbytek se zahodí). Stačí, aby jedno číslo bylo double, a výsledek je desetinný.
+
+? K čemu slouží `namespace`?
++ Vytváří kontext pro pojmenování, takže mohou existovat třídy stejného jména v různých jmenných prostorech.
+- Určuje, ve kterém souboru je třída uložená.
+- Je to jiný název pro třídu.
+- Zrychluje běh programu.
+! Např. vlastní třída `Timer` se nepohádá s `System.Threading.Timer`. Pomocí `using` jmenný prostor zpřístupníme.
+
+? Který komentář slouží k XML dokumentaci (IntelliSense ho ukazuje v nápovědě)?
+- `// komentář`
+- `/* komentář */`
++ `/// <summary>komentář</summary>`
+- `<!-- komentář -->`
+! `//` = jednořádkový, `/* */` = víceřádkový, `///` = dokumentační komentář nad třídou nebo metodou.
+
+=== KVIZ Pole a struktury
+? Pole je:
++ množina proměnných stejného typu o pevně daném počtu prvků
+- množina proměnných různých typů, která se může zvětšovat
+- jiný název pro třídu
+- kolekce, do které jde libovolně přidávat
+! Délka pole se zadá při vytvoření (`new int[20]`) a pak už nejde měnit. Pro měnitelnou velikost je `List<T>`.
+
+? Jaký index má poslední prvek pole `int[] p = new int[20];`?
+- 20
++ 19
+- 21
+- 0
+! Indexuje se od nuly: 0 až 19. `p[20]` vyhodí IndexOutOfRangeException.
+
+? Vyberte tvrzení o strukturách (struct), které NENÍ pravdivé:
++ Od struktury i třídy lze děděním vytvářet podtypy.
+- Struktury se vždy předávají hodnotou.
+- Struktura je odlehčenou podobou třídy.
+- Struktury obsahují data i chování.
+! Ze struktury dědit nelze. Struktura je hodnotový typ, přiřazením se kopíruje.
+
+? Co vypíše tento kód?
+```
+struct Bod { public int X; }
+
+Bod a = new Bod { X = 1 };
+Bod b = a;
+b.X = 5;
+Console.WriteLine(a.X);
+```
++ 1
+- 5
+- 0
+- Chybu při překladu
+! Struktura je hodnotový typ, `b = a` vytvoří kopii. Změna b se originálu a nedotkne.
+
+? Co vypíše stejný kód, když bude `Bod` TŘÍDA (class)?
+```
+class Bod { public int X; }
+
+Bod a = new Bod { X = 1 };
+Bod b = a;
+b.X = 5;
+Console.WriteLine(a.X);
+```
+- 1
++ 5
+- 0
+- Chybu při překladu
+! Třída je referenční typ: a i b ukazují na TENTÝŽ objekt, změna přes b je vidět i přes a.

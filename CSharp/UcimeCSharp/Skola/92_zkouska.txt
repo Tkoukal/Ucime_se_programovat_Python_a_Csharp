@@ -1,0 +1,419 @@
+@nazev Škola: Zkouška – tahák a otázky
+@popis Delegáti a události, generika, výjimky, kolekce, LINQ, vlastnosti, grafika, formuláře, návrhové vzory, refaktorizace, unit testy.
+@uroven Škola
+
+=== TEORIE Co se u zkoušky čeká navíc
+Zkouška rozšiřuje zápočet. Základ OOP z lekce „Zápočet" (objekt, třída, dědění, rozhraní, cykly, ref, struct) **platí dál**, přidává se:
+- **Delegáti a události**, **generika**, **výjimky**
+- **Kolekce vs. pole**, **LINQ**, **vlastnosti (get/set)**
+- **Grafika** (GDI+, WPF), **formuláře a komponenty**
+- **Návrhové vzory, refaktorizace, unit testy**
+Praktická část (cvičení 14) tě nechá napsat kód, který se pak automaticky zkontroluje.
+
+=== TEORIE Delegáti a události
+- **Delegát** = datový typ, který **odkazuje na metodu**. Jeho definice určuje **pevnou signaturu** (parametry + návratový typ) a lze mu přiřadit jen metody se shodnou signaturou.
+- Delegát umožňuje **multicasting**: zavolá se víc metod za sebou (`d += Metoda1; d += Metoda2;`).
+- Používá se pro **události** a pro **předání metody jako parametru** (např. `Where(x => x > 5)`).
+- **Událost (event)** = oznámení, že se něco stalo. Delegát definuje, **která metoda se zavolá**, když se událost odpálí.
+```
+public delegate int Operace(int a, int b);        // typ "metoda se dvěma int, vrací int"
+
+Operace o = (a, b) => a + b;                       // lambda přiřazená delegátu
+Console.WriteLine(o(2, 3));                         // 5
+
+public event EventHandler<double>? Prekrocena;     // událost
+Prekrocena?.Invoke(this, 35.5);                     // odpálení (?. = je-li někdo přihlášen)
+teplomer.Prekrocena += (s, e) => Console.WriteLine(e);   // přihlášení posluchače
+```
+Hotové delegáty v .NET: `Action<…>` (nevrací nic), `Func<…, TVýsledek>` (vrací hodnotu), `Predicate<T>` (vrací bool).
+
+=== TEORIE Generika
+- Umožňují **jednu definici použít pro více datových typů**: `List<int>`, `List<string>`.
+- Maximalizují **znovupoužitelnost kódu, typovou bezpečnost a výkon** (žádné přetypovávání ani boxing).
+- Tomuto se říká **parametrický polymorfismus**.
+- Omezení typu: `where T : IComparable<T>` = T musí umět porovnání.
+```
+public static T Max<T>(T a, T b) where T : IComparable<T> => a.CompareTo(b) >= 0 ? a : b;
+```
+
+=== TEORIE Výjimky, kolekce, vlastnosti
+# try / catch / finally
+```
+try      { /* kód, který může selhat */ }
+catch (DivideByZeroException ex) { /* reakce na konkrétní chybu */ }
+finally  { /* proběhne VŽDY – i po chybě a i po return (úklid: zavřít soubor…) */ }
+```
+`throw` výjimku vyhazuje. Konkrétnější `catch` piš **před** obecnější (`Exception`).
+
+# Pole vs. kolekce
+| | pole `int[]` | kolekce `List<int>`
+| velikost | pevná | **proměnná**, lze přidávat/odebírat
+| typ prvků | stejný | stejný (u generických)
+| příklady | `new int[20]` | `List<T>`, `Dictionary<K,V>`, `Stack<T>`, `Queue<T>`
+
+# Vlastnosti (get / set)
+Vypadají jako proměnné, ale jsou to metody. Umožňují kontrolu při zápisu:
+```
+public int Vek { get; private set; }                // zvenku jen čtení
+private decimal _cena;
+public decimal Cena { get => _cena; set { if (value < 0) throw new ArgumentException(); _cena = value; } }
+```
+
+# Další větvení
+```
+switch (den) { case 6: case 7: Console.WriteLine("víkend"); break; default: Console.WriteLine("pracovní"); break; }
+```
+`if / else if / else` pro intervaly a složitější podmínky, `switch` pro výběr z konkrétních hodnot.
+
+=== TEORIE LINQ, grafika, formuláře
+# LINQ
+Dotazy nad kolekcemi. Dvě syntaxe, výsledek je stejný:
+```
+var a = from p in produkty where p.Cena > 10 orderby p.Nazev select p.Nazev;   // query syntax
+var b = produkty.Where(p => p.Cena > 10).OrderBy(p => p.Nazev).Select(p => p.Nazev); // metodová
+```
+
+# Grafika
+- **GDI+ (`System.Drawing`)**: `Graphics`, `Pen` (čáry), `Brush` (výplně), `Bitmap`. Kreslí se v události `Paint`.
+- **Double buffering** = kreslení nejdřív do paměti a pak na obrazovku, aby nic neblikalo (`DoubleBuffered = true`).
+- **WPF**: moderní technologie, vzhled se popisuje v **XAML**. **UWP** (aplikace pro Windows Store), **DirectX** (3D a hry, GPU).
+
+# Formuláře a komponenty
+- `Form` = okno. `Control` = základ všech komponent (tlačítko, textbox…). `UserControl` = **vlastní složená komponenta**.
+- Aplikace je **řízená událostmi** (Click, TextChanged, Load…).
+
+=== TEORIE Vzory, refaktorizace, testy
+# Návrhové vzory (design patterns)
+Ověřená řešení opakujících se problémů. Dělí se na:
+- **vytvářecí (creational)** – jak vytvářet objekty: Singleton, Factory, Builder
+- **strukturální (structural)** – jak objekty skládat: Adapter, Decorator, Facade
+- **chování (behavioural)** – jak spolupracují: Observer (události!), Strategy, Command
+
+# Refaktorizace a „code smells"
+Refaktorizace = **úprava vnitřní struktury kódu beze změny jeho chování**. Zápachy: dlouhá metoda, duplicitní kód, magická čísla, příliš mnoho parametrů, špatné názvy.
+
+# Unit testy
+- Ověřují malý kus kódu automaticky. Kontrolují se hodnoty (`Assert.Equal`) i **výjimky** (`Assert.Throws`).
+- Vzor **AAA**: **A**rrange (příprava) → **A**ct (provedení) → **A**ssert (ověření).
+- Test má být nezávislý, rychlý a opakovatelný.
+
+=== KVIZ Delegáti a události
+? Co z následujícího platí o delegátu?
++ Odkazuje na metodu a má pevně danou signaturu.
+- Je to třída, ze které nelze dědit.
+- Smí odkazovat na libovolnou metodu bez ohledu na parametry.
+- Je to jiný název pro rozhraní.
+! Delegát = datový typ, který referencuje metodu. Přiřadit lze jen metodu se shodnou signaturou.
+
+? K čemu se delegáty používají?
+- Jen k dědění.
++ K událostem a k předávání metod jako parametrů.
+- K deklaraci polí.
+- K překladu programu.
+! Např. `list.Where(x => x > 5)` – metoda (lambda) je předaná parametrem jako delegát.
+
+? Co je událost (event)?
+- Metoda, která se volá při startu programu.
++ Oznámení, že se provedla nějaká akce; delegát určuje, která metoda se při ní zavolá.
+- Datový typ pro uložení data a času.
+- Výjimka, která ukončí program.
+! Odesílatel událost vyvolá, posluchači se přihlásí pomocí `+=`.
+
+? Co umožňuje multicasting delegátů?
+- Předat delegát více vláknům najednou.
++ Přiřadit delegátu víc metod; při zavolání se zavolají všechny.
+- Vytvořit z delegátu pole.
+- Použít delegát bez signatury.
+! `d += A; d += B; d();` zavolá A i B.
+
+? Který zápis správně vyvolá událost jen tehdy, když je někdo přihlášen?
+- `PrekrocenaTeplota.Invoke(…)` bez kontroly
++ `PrekrocenaTeplota?.Invoke(this, teplota);`
+- `if (PrekrocenaTeplota = null) …`
+- `PrekrocenaTeplota++;`
+! Bez posluchače je událost `null`; operátor `?.` zajistí, že se nic nestane (a nepadne NullReferenceException).
+
+? Jak se přihlásí posluchač k události `teplomer.PrekrocenaTeplota`?
+- `teplomer.PrekrocenaTeplota = Reaguj;`
++ `teplomer.PrekrocenaTeplota += Reaguj;`
+- `teplomer.PrekrocenaTeplota.Add(Reaguj);`
+- `Reaguj(teplomer.PrekrocenaTeplota);`
+! Přihlášení `+=`, odhlášení `-=`.
+
+? Který vestavěný delegát použiješ pro metodu, která bere `int` a vrací `bool`?
+- `Action<int>`
++ `Func<int, bool>`
+- `Func<bool, int>`
+- `Action<bool>`
+! `Func<…>` vrací hodnotu (poslední typ = návratový). `Action` nic nevrací.
+
+=== KVIZ Generika a kolekce
+? Co jsou generika?
++ Typy a metody, jejichž definici lze použít pro několik datových typů.
+- Metody, které nemají návratový typ.
+- Třídy bez konstruktoru.
+- Zvláštní druh cyklu.
+! `List<T>` funguje pro int, string i vlastní třídy. Říká se tomu parametrický polymorfismus.
+
+? Jaká je hlavní výhoda generik?
+- Program se překládá rychleji.
++ Znovupoužitelnost kódu, typová bezpečnost a výkon.
+- Nejsou potřeba konstruktory.
+- Umožňují vícenásobné dědění.
+! Kompilátor kontroluje typy a nemusí se přetypovávat ani boxovat.
+
+? Co znamená `where T : IComparable<T>`?
++ Typ T musí umět porovnat sám sebe (implementovat rozhraní IComparable<T>).
+- T musí dědit ze třídy IComparable.
+- T může být jen číslo.
+- T je vždy referenční typ.
+! Díky omezení smíš ve výstavbě metody volat `a.CompareTo(b)`.
+
+? Jaký je rozdíl mezi polem a kolekcí `List<T>`?
++ Pole má pevný počet prvků, kolekce se může zvětšovat a zmenšovat.
+- Pole může obsahovat různé typy, kolekce ne.
+- Kolekce nemá indexy.
+- Žádný rozdíl.
+! Pole: `new int[20]` (délka napořád). `List<int>`: `Add`, `Remove`, `Count`.
+
+? Která kolekce funguje jako zásobník (LIFO – poslední dovnitř, první ven)?
+- `Queue<T>`
++ `Stack<T>`
+- `Dictionary<K, V>`
+- `HashSet<T>`
+! `Stack` = Push/Pop. `Queue` = fronta (FIFO) = Enqueue/Dequeue.
+
+? Co se stane při `Pop()` na prázdném `Stack<T>`?
+- Vrátí se null.
+- Vrátí se 0.
++ Vyhodí se InvalidOperationException.
+- Program tiše pokračuje.
+! Vlastní generický zásobník z praktické části chová stejně.
+
+=== KVIZ Výjimky a vlastnosti
+? Kdy se provede blok `finally`?
+- Jen když nastane výjimka.
+- Jen když nenastane výjimka.
++ Vždy (i při výjimce a i po `return`).
+- Nikdy, je jen pro dokumentaci.
+! Hodí se pro úklid zdrojů (zavřít soubor, spojení).
+
+? Co vypíše tento kód?
+```
+try
+{
+    Console.Write("A");
+    int x = 5 / int.Parse("0");
+    Console.Write("B");
+}
+catch (DivideByZeroException)
+{
+    Console.Write("C");
+}
+finally
+{
+    Console.Write("D");
+}
+```
+- ABCD
++ ACD
+- AD
+- ABD
+! A se vypíše, pak dělení nulou vyhodí výjimku (B se přeskočí), catch vypíše C a finally D.
+
+? Jak správně zachytit nejdřív konkrétní a pak obecnou výjimku?
++ `catch (FormatException) {…} catch (Exception) {…}`
+- `catch (Exception) {…} catch (FormatException) {…}`
+- Pořadí je jedno.
+- Nelze mít víc bloků catch.
+! Obecná `Exception` chytí všechno, takže musí být až poslední (jinak se konkrétní catch nikdy nedostane ke slovu).
+
+? K čemu slouží `get` a `set` ve vlastnosti?
++ `get` čtení hodnoty, `set` zápis. Umožňují při zápisu hodnotu zkontrolovat.
+- `get` vytvoří objekt, `set` ho smaže.
+- Jen k dědění.
+- Jsou to nové názvy pro konstruktor a destruktor.
+! `public int Vek { get; private set; }` = čtení zvenku, zápis jen uvnitř třídy.
+
+? Co znamená `public int Pocet { get; private set; }`?
++ Hodnotu lze číst odkudkoli, měnit jen uvnitř třídy.
+- Hodnotu nelze nikdy číst.
+- Hodnotu lze měnit odkudkoli, číst jen uvnitř.
+- Je to konstanta.
+! Typický způsob, jak zapouzdřit stav objektu.
+
+=== KVIZ Větvení a typy proměnných
+? Kdy použít `switch` místo `if / else if`?
++ Při výběru z několika konkrétních hodnot jedné proměnné.
+- Při porovnávání intervalů (např. věk > 18 a < 65).
+- Switch nelze použít na text.
+- Když potřebujeme cyklus.
+! `if` je univerzální (intervaly, složené podmínky), `switch` přehledný pro konkrétní hodnoty.
+
+? Co dělá `break` uvnitř cyklu?
++ Okamžitě cyklus ukončí.
+- Přeskočí jen aktuální průchod.
+- Ukončí celý program.
+- Vrátí hodnotu z metody.
+! `continue` přeskakuje jen zbytek aktuálního průchodu. `return` opouští celou metodu.
+
+? Co platí o lokální proměnné?
++ Existuje jen v bloku `{ }`, kde je deklarovaná.
+- Je dostupná v celém programu.
+- Musí být vždy typu int.
+- Při opuštění metody se dědí do potomků.
+! Pole třídy (field) žije po celou dobu života objektu, lokální proměnná jen v bloku.
+
+? Který příkaz se v čistém kódu používá jen výjimečně, protože zhoršuje čitelnost?
+- `foreach`
++ `goto`
+- `return`
+- `if`
+! `goto` skočí na návěští a program se těžko čte. Skoro vždy jde nahradit cyklem, metodou nebo `break`.
+
+=== KVIZ LINQ, grafika, formuláře
+? Který zápis je LINQ v dotazové syntaxi (query syntax)?
++ `from p in produkty where p.Cena > 10 select p.Nazev`
+- `produkty.Where(p => p.Cena > 10).Select(p => p.Nazev)`
+- `foreach (var p in produkty) …`
+- `SELECT Nazev FROM produkty`
+! Druhá možnost je metodová syntaxe, výsledek je stejný. SQL je jazyk databází, ne LINQ.
+
+? Co vrátí `new[] { 1, 2, 3, 4 }.Where(x => x % 2 == 0).Sum()`?
+- 4
++ 6
+- 10
+- 2
+! Where vybere 2 a 4, Sum je sečte → 6.
+
+? Které třídy patří ke GDI+ (`System.Drawing`)?
++ `Graphics`, `Pen`, `Brush`, `Bitmap`
+- `Stack`, `Queue`, `List`
+- `Console`, `Math`
+- `Form`, `Control`
+! Pen kreslí čáry, Brush vyplňuje plochy, Graphics je „plátno", Bitmap bitmapový obrázek.
+
+? K čemu slouží double buffering při kreslení?
++ Kreslí se nejdřív do paměti a pak se hotový obraz zobrazí najednou, takže nic neblikne.
+- Zdvojnásobí rozlišení obrazovky.
+- Ukládá obrázek na disk.
+- Zrychluje překlad.
+! V WinForms stačí `DoubleBuffered = true`.
+
+? Ve které technologii se vzhled okna popisuje jazykem XAML?
+- GDI+
+- DirectX
++ WPF
+- Konzolová aplikace
+! WPF (a UWP) = XAML. WinForms = návrhář generuje C# kód.
+
+? Co je UserControl?
++ Vlastní složená komponenta, kterou lze opakovaně použít ve formulářích.
+- Uživatelský účet Windows.
+- Speciální výjimka.
+- Soubor s nastavením.
+! Skládá se z jiných ovládacích prvků a přidáním do Toolboxu ji lze přetáhnout do formuláře.
+
+=== KVIZ Vzory, refaktorizace, testy
+? Do které skupiny návrhových vzorů patří Singleton a Factory?
++ Vytvářecí (creational)
+- Strukturální (structural)
+- Chování (behavioural)
+- Žádná
+! Vytvářecí řeší vznik objektů, strukturální jejich skládání, vzory chování komunikaci mezi objekty (Observer, Strategy).
+
+? Který vzor je v C# přímo zabudovaný jako události?
+- Singleton
+- Factory
++ Observer
+- Adapter
+! Odesílatel události = subjekt, přihlášení posluchači = pozorovatelé.
+
+? Co je refaktorizace?
++ Úprava vnitřní struktury kódu beze změny jeho chování.
+- Přidání nové funkce.
+- Oprava chyby, která mění výstup programu.
+- Překlad kódu do jiného jazyka.
+! Po refaktorizaci musí testy dál procházet.
+
+? Který z uvedených jevů je „code smell" (zápach v kódu)?
++ Dlouhá metoda s duplicitním kódem a magickými čísly.
+- Metoda s popisným názvem.
+- Třída s jednou odpovědností.
+- Jednotkový test.
+! Zápachy říkají, že by kód měl být refaktorován.
+
+? Co znamená AAA ve vzoru pro psaní unit testů?
++ Arrange (příprava), Act (provedení), Assert (ověření)
+- Add, Append, Apply
+- Abstract, Anonymous, Async
+- Always, Any, All
+! Nejdřív připravíme data, pak zavoláme testovanou metodu, nakonec ověříme výsledek.
+
+? Jak se v unit testu ověří, že metoda vyhodí výjimku?
++ `Assert.Throws<ArgumentException>(() => …)`
+- `Assert.Equal(null, …)`
+- `try { … } finally { … }`
+- Nejde to otestovat.
+! Výjimka je očekávané chování, stejně jako návratová hodnota.
+
+=== KVIZ Opakování z zápočtu pro zkoušku
+? Z jakých tří složek se skládá objekt?
++ stav, chování a identita
+- třída, instance a rozhraní
+- data, pole a metody
+- konstruktor, destruktor a vlastnost
+! Základ, který se u zkoušky ptají nejčastěji.
+
+? Co se při dědění dědí?
+- jen stav
+- jen chování
++ stav i chování (ne konstruktory)
+- jen veřejné metody
+! Potomek rozšiřuje předka: obsahuje vše co on a něco navíc.
+
+? Co vypíše tento kód?
+```
+static void Zvys(ref int x) { x += 10; }
+
+int a = 5;
+Zvys(ref a);
+Zvys(ref a);
+Console.WriteLine(a);
+```
+- 5
+- 15
++ 25
+- 10
+! Metoda s ref mění přímo původní proměnnou, takže 5 + 10 + 10 = 25.
+
+? Která dvojice je správně přiřazená?
++ Interface – `IMojeRozhrani`, třída – `MojeTrida`
+- Interface – `MojeRozhrani`, třída – `mojeTrida`
+- Interface – `mojeRozhrani`, třída – `MojeTrida`
+- Interface – `Rozhrani_I`, třída – `Moje_Trida`
+! Rozhraní začíná I, třídy mají PascalCase.
+
+? Co z následujícího NEPLATÍ pro třídu a strukturu?
+- Obě obsahují data i chování.
+- Obě mohou implementovat rozhraní.
++ Od obou lze děděním vytvářet podtypy.
+- Struktura je hodnotový typ, třída referenční.
+! Dědit se dá jen z třídy (struct je „zapečetěný" a nelze z něj dědit).
+
+=== CVICENI Praktická část – napiš kód a nech ho zkontrolovat
+@soubor Cviceni/Cv14_Skola.cs
+@kontrola 14
+Ve Visual Studiu otevři soubor `Cviceni/Cv14_Skola.cs`. Je v něm **11 skupin úloh** přesně k tématům zápočtu a zkoušky. U každé smaž řádek `TODO` a napiš tělo metody nebo třídy:
+1. **Cykly** – spočítej průchody `while` a `do-while`.
+2. **ref** – `UmocniNaDruhou(ref int x)`.
+3. **Přetěžování** – tři verze metody `Secti`.
+4. **Abstraktní třída** `Zamestnanec`, potomci `Programator` a `Manazer`, polymorfismus.
+5. **LINQ** v dotazové syntaxi.
+6. **Rozhraní** `IObrazec` a dvě třídy, které ho implementují.
+7. **Struktura** `Bod`.
+8. **Delegát** `Operace` a metoda `VyberOperaci`.
+9. **Událost** `Teplomer.PrekrocenaTeplota`.
+10. **Generika** – `Max<T>` a `Zasobnik<T>`.
+11. **try / catch / finally** – `Vydel`.
+Pak ulož (Ctrl+S) a spusť aplikaci. V menu „Škola" zvol „Praktická část", nebo dej „Kontrola cvičení" → 14.

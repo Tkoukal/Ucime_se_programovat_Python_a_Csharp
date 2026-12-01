@@ -109,3 +109,7 @@ Kurz je postavený tak, aby se další jazyk přidal **bez přepisování** exis
 ## Licence a obsah
 
 Veškerý text, příklady a kód jsou původní, napsané pro tento kurz.
+
+
+## Škola: zápočet a zkouška (C#)
+V hlavním menu volba **8) Škola**: tahák, cvičný zápočet (20 otázek), zkouška (30 otázek), praktická část (cvičení 14 s automatickou kontrolou) a historie výsledků. Otázky vycházejí z témat školních podkladů a z typů úloh minulých variant; texty jsou v `CSharp/UcimeCSharp/Skola/`.

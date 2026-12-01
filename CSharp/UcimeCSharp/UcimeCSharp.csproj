@@ -29,6 +29,7 @@
     <None Update="Lekce\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Data\*.*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Kucharka.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Skola\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -41,10 +41,168 @@
       "Spravne": 0,
       "Spatne": 0,
       "Naposledy": null
+    },
+    "02-1": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "02-2": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "02-3": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "02-4": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "02-5": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 0,
+      "Naposledy": null
+    },
+    "91-19": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5242553+00:00"
+    },
+    "91-25": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5271062+00:00"
+    },
+    "91-35": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5271628+00:00"
+    },
+    "91-41": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5272833+00:00"
+    },
+    "91-10": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5274189+00:00"
+    },
+    "91-33": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5277201+00:00"
+    },
+    "91-39": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5278308+00:00"
+    },
+    "91-5": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5279759+00:00"
+    },
+    "91-2": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5280753+00:00"
+    },
+    "91-29": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5282321+00:00"
+    },
+    "91-31": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5284776+00:00"
+    },
+    "91-9": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5285797+00:00"
+    },
+    "91-27": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5287329+00:00"
+    },
+    "91-11": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5288519+00:00"
+    },
+    "91-22": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5290103+00:00"
+    },
+    "91-23": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5292298+00:00"
+    },
+    "91-15": {
+      "Krabicka": 0,
+      "Spravne": 0,
+      "Spatne": 1,
+      "Naposledy": "2026-12-01T10:31:42.5293519+00:00"
+    },
+    "91-28": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5296675+00:00"
+    },
+    "91-1": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5297755+00:00"
+    },
+    "91-43": {
+      "Krabicka": 1,
+      "Spravne": 1,
+      "Spatne": 0,
+      "Naposledy": "2026-12-01T10:31:42.5300031+00:00"
     }
   },
   "Cviceni": {},
   "DnyUceni": [
     "2026-12-01T00:00:00+00:00"
+  ],
+  "VysledkyTestu": [
+    {
+      "Kdy": "2026-12-01T10:31:42.5303512+00:00",
+      "Test": "Z\u00E1po\u010Det",
+      "Spravne": 8,
+      "Celkem": 20
+    }
   ]
 }

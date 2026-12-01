@@ -18,6 +18,7 @@ global using Cv10 = UcimeCSharp.Reseni.Cv10;
 global using Cv11 = UcimeCSharp.Reseni.Cv11;
 global using Cv12 = UcimeCSharp.Reseni.Cv12;
 global using Cv13 = UcimeCSharp.Reseni.Cv13;
+global using Cv14 = UcimeCSharp.Reseni.Cv14;
 #else
 global using Cv01 = UcimeCSharp.Cviceni.Cv01;
 global using Cv02 = UcimeCSharp.Cviceni.Cv02;
@@ -32,4 +33,5 @@ global using Cv10 = UcimeCSharp.Cviceni.Cv10;
 global using Cv11 = UcimeCSharp.Cviceni.Cv11;
 global using Cv12 = UcimeCSharp.Cviceni.Cv12;
 global using Cv13 = UcimeCSharp.Cviceni.Cv13;
+global using Cv14 = UcimeCSharp.Cviceni.Cv14;
 #endif

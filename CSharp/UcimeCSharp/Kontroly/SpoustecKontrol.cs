@@ -23,6 +23,7 @@ public static class SpoustecKontrol
         new(11, "Soubory, CSV a JSON",      "Cviceni/Cv11_Soubory.cs",   Kontrola11.Spust),
         new(12, "XML",                      "Cviceni/Cv12_Xml.cs",       Kontrola12.Spust),
         new(13, "Windows a .NET knihovna",  "Cviceni/Cv13_Windows.cs",   Kontrola13.Spust),
+        new(14, "Škola – zápočet a zkouška", "Cviceni/Cv14_Skola.cs", Kontrola14.Spust),
     };
 
     public static bool ZastavitVDebuggeru { get; set; }

@@ -43,6 +43,7 @@ public static class Program
                 case "5": Kucharka.Spust(Path.Combine(Zaklad, "Kucharka.txt")); break;
                 case "6": Projekty.Katalog.Menu(); break;
                 case "7": Statistiky(lekce, postup); break;
+                case "8": TestovyRezim.Menu(postup); break;
                 case "0":
                 case "Q":
                     Konzole.Radek("  Měj se a programuj! 👋", ConsoleColor.Cyan);
@@ -81,6 +82,7 @@ public static class Program
         Polozka("5", "Kuchařka", "\"co potřebuji?\" – CSV, XML, soubory, Windows, GUI…");
         Polozka("6", "Projekty", "hotové ukázkové programy na vyzkoušení");
         Polozka("7", "Statistiky", "");
+        Polozka("8", "Škola", "tahák, cvičný zápočet, zkouška, praktická část");
         Polozka("0", "Konec", "");
         Console.WriteLine();
     }
@@ -181,7 +183,8 @@ public static class Program
                 return chyb;
 
             case "overit-lekce":
-                var lekce = ParserLekci.NactiVse(Path.Combine(Zaklad, "Lekce"));
+                var lekce = ParserLekci.NactiVse(Path.Combine(Zaklad, "Lekce"))
+                    .Concat(ParserLekci.NactiVse(Path.Combine(Zaklad, "Skola"))).ToList();
                 foreach (var l in lekce)
                 {
                     var ukazky = l.Sekce.OfType<UkazkaSekce>().ToList();
