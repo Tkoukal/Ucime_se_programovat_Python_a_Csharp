@@ -30,6 +30,8 @@
     <None Update="Data\*.*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Kucharka.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Skola\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Vzorové řešení praktické části (Škola → Praktická část → vzorové řešení) -->
+    <None Include="Reseni\Cv14_Skola.cs" Link="Skola\Cv14_reseni.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

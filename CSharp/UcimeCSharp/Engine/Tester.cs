@@ -18,6 +18,12 @@ public sealed class Tester
     public bool ZastavitVDebuggeru { get; set; }
     public bool Tichy { get; set; }
 
+    /// <summary>Když je true, Tester nic nevypisuje do konzole (používá GUI) a výsledky jen zapisuje do Zaznam.</summary>
+    public bool BezKonzole { get; set; }
+
+    /// <summary>Záznam všech kontrol: znak (✔ ✘ ○ ⏱), popis a případný detail chyby.</summary>
+    public List<(char Znak, string Popis, string? Detail)> Zaznam { get; } = new();
+
     private const int LimitMs = 3000;
 
     public void Over<T>(string popis, Func<T> akce, T ocekavano)
@@ -129,6 +135,8 @@ public sealed class Tester
 
     private void Vypis(char znak, string popis, ConsoleColor barva, string? detail)
     {
+        Zaznam.Add((znak, popis, detail));
+        if (BezKonzole) return;
         if (Tichy && barva == ConsoleColor.Green) return;
         Konzole.Pis($"  {znak} ", barva);
         Konzole.Radek(popis, barva == ConsoleColor.Green ? ConsoleColor.Gray : ConsoleColor.White);

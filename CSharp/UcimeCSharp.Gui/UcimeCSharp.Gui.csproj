@@ -19,6 +19,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Školní část (test na zápočet a zkoušku) používá stejný engine, otázky a kontroly jako konzolová aplikace. -->
+    <ProjectReference Include="..\UcimeCSharp\UcimeCSharp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\UcimeCSharp\Data\*.*" Link="Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

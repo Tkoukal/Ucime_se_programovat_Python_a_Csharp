@@ -9,11 +9,16 @@ public partial class HlavniForm : Form
     private sealed record GuiProjekt(string Nazev, int Obtiznost, string Popis, Func<Form> Vytvor)
     {
         // ListBox zobrazuje to, co vrací ToString()
-        public override string ToString() => $"{new string('★', Obtiznost)}{new string('☆', 5 - Obtiznost)}  {Nazev}";
+        public override string ToString() => Obtiznost == 0 ? $"🎓  {Nazev}" : $"{new string('★', Obtiznost)}{new string('☆', 5 - Obtiznost)}  {Nazev}";
     }
 
     private readonly List<GuiProjekt> _projekty = new()
     {
+        new("Škola – zápočet a zkouška", 0,
+            "Test na zápočet a zkoušku s návratem k otázkám, vysvětlením chyb a opakováním toho, co se nepovedlo. " +
+            "Dále praktická část: kontrola kódu po skupinách úloh a vzorové řešení.\r\n\r\n" +
+            "Otázky, postup i výsledky jsou společné s konzolovou aplikací.",
+            () => new SkolaForm()),
         new("Pozdrav – první formulář", 1,
             "Label, TextBox, Button a událost Click.\r\n\r\n" +
             "Co se naučíš: přetáhnout komponentu z Toolboxu, nastavit vlastnosti v okně Properties (F4), " +

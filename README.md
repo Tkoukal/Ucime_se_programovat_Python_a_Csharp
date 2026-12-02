@@ -113,3 +113,10 @@ Veškerý text, příklady a kód jsou původní, napsané pro tento kurz.
 
 ## Škola: zápočet a zkouška (C#)
 V hlavním menu volba **8) Škola**: tahák, cvičný zápočet (20 otázek), zkouška (30 otázek), praktická část (cvičení 14 s automatickou kontrolou) a historie výsledků. Otázky vycházejí z témat školních podkladů a z typů úloh minulých variant; texty jsou v `CSharp/UcimeCSharp/Skola/`.
+
+### Školní část – novinky
+- V testu se dá **vrátit zpět** a změnit odpověď (konzole: ← / Backspace, souhrn před odevzdáním; okno: seznam otázek vlevo).
+- Po vyhodnocení **rozbor chyb** (tvoje odpověď, správná odpověď, vysvětlení) a **opakování jen chybných otázek** dokola.
+- **Procvičování** s okamžitým vysvětlením a volba **„Jen to, co se nepovedlo"** (pamatuje si chyby z minula).
+- **Praktická část** po skupinách úloh: kontrolu každé skupiny můžeš spouštět opakovaně, u chyby dostaneš nápovědu a můžeš si zobrazit **vzorové řešení s vysvětlením** (v konzoli `R 4`).
+- **Okenní verze** (Windows): v projektu `UcimeCSharp.Gui` první položka „Škola – zápočet a zkouška" (záložky Test, Praktická část, Tahák).

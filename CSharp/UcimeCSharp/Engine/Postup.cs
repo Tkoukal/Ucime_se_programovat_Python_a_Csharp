@@ -15,6 +15,8 @@ public sealed class Postup
     public Dictionary<int, StavCviceni> Cviceni { get; set; } = new();
     public List<DateTime> DnyUceni { get; set; } = new();
     public List<TestovyRezim.Vysledek> VysledkyTestu { get; set; } = new();
+    /// <summary>Skupiny úloh praktické části (Škola), které už prošly všemi kontrolami.</summary>
+    public HashSet<int> SkolaHotoveSkupiny { get; set; } = new();
 
     public static string Cesta
     {
